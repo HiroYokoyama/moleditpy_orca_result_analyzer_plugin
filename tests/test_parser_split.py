@@ -10,19 +10,19 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(__file__))
-from _parser_loader import load_standalone_parser  # noqa: E402
+from _parser_loader import load_standalone_parser
 
 _mod = load_standalone_parser("orca_parser_split_check")
 OrcaParser = _mod.OrcaParser
 ParseCancelled = _mod.ParseCancelled
 
-from _parser_loader import _PKG_DIR  # noqa: E402
+from _parser_loader import _PKG_DIR
 
 sys.path.insert(0, _PKG_DIR)
-import parser_structure as _pstruct  # noqa: E402
-import parser_electronic as _pelec  # noqa: E402
-import parser_properties as _pprops  # noqa: E402
-import parser_spectra as _pspec  # noqa: E402
+import parser_structure as _pstruct
+import parser_electronic as _pelec
+import parser_properties as _pprops
+import parser_spectra as _pspec
 
 _EXPECTED = {
     "_StructureParsingMixin": (

@@ -11,7 +11,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(__file__))
-from _parser_loader import load_standalone_parser  # noqa: E402
+from _parser_loader import load_standalone_parser
 
 # ---------------------------------------------------------------------------
 # Bootstrap: load parser without Qt
@@ -1671,9 +1671,7 @@ class TestNboExtendedSections(unittest.TestCase):
     def test_nao(self):
         rows = self.p.data["nbo_nao"]
         self.assertEqual(len(rows), 24)
-        self.assertAlmostEqual(
-            sum(r["occupancy"] for r in rows), 10.0, places=2
-        )
+        self.assertAlmostEqual(sum(r["occupancy"] for r in rows), 10.0, places=2)
         self.assertEqual(rows[0]["kind"], "Cor")
         self.assertEqual(rows[0]["ao"], "1s")
         self.assertAlmostEqual(rows[0]["energy"], -18.75648, places=3)

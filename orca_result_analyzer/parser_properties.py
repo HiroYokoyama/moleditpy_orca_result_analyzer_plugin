@@ -285,9 +285,7 @@ class _PropertyParsingMixin:
         orbitals = []
         for j in range(start + 1, len(self.lines)):
             line = self.lines[j]
-            if "NBO analysis completed" in line or (
-                orbitals and "Total Lewis" in line
-            ):
+            if "NBO analysis completed" in line or (orbitals and "Total Lewis" in line):
                 break
             m = pattern.match(line)
             if m:

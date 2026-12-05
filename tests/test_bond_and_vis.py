@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.dirname(__file__))
-import gui_harness  # noqa: E402
+import gui_harness
 
 B = gui_harness.load_isolated("bond_analysis")
 V = gui_harness.load_isolated("vis")
@@ -359,7 +359,7 @@ class TestCopySelection(unittest.TestCase):
 
     def test_an_empty_selection_copies_nothing(self):
         table = B._CopyableTable()
-        table.selectedItems = lambda: []
+        table.selectedItems = list
         self.assertIsNone(self._copied(table))
 
 
@@ -724,8 +724,10 @@ class TestNboExtendedTabs(_BondCase):
         super().setUp()
         self.fake_tabs = _FakeTabs()
         _FakeLabel.instances = []
-        for name, fake in (("QTabWidget", lambda *a, **k: self.fake_tabs),
-                           ("QLabel", _FakeLabel)):
+        for name, fake in (
+            ("QTabWidget", lambda *a, **k: self.fake_tabs),
+            ("QLabel", _FakeLabel),
+        ):
             patcher = patch.object(B, name, fake)
             patcher.start()
             self.addCleanup(patcher.stop)
