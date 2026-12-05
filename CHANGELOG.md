@@ -1,0 +1,582 @@
+# Changelog
+
+Compiled from the GitHub release notes, pull requests and git history. Dates
+are those of the GitHub releases.
+
+Bugs that produced wrong results without any visible error are marked
+**Wrong results**, with the versions they affected and what to redo. Several
+of them looked plausible on screen, so files and figures made with an affected
+version are worth checking.
+
+## 5.4.0 — 2026-12-05
+
+- **Wrong results, 4.0.2 to 5.3.3: triplet states were dropped.** A TD-DFT/TDA run with triplets returned only its singlets. Now every state is returned. Each state carries `mult`, read from `Mult n`, the SINGLETS/TRIPLETS header, or else the ground state. This works with ORCA 6's continued numbering and with older outputs that restart triplets at STATE 1. Triplets of a closed-shell run keep zero strengths, and the spectrum window still shows the ground-state multiplicity only.
+- **Wrong results, all earlier versions: ghost atoms (`H:`, e.g. NICS points) were counted as hydrogens**, so the formula and atom count were wrong (C22H30O4 instead of C22H12O4 with 18 ghosts) and ghost shieldings were listed as H nuclei. Ghosts are now read from ZA = 0 in the A.U. coordinate table. `atom_ghost` flags them beside `atoms`, every NMR shielding entry has `ghost`, and `nics` lists the ghost points with NICS = -sigma. The summary formula and atom count leave them out, and the NMR window shows real nuclei only.
+- **Wrong results, 4.1.3 to 5.3.3: multi-job outputs (`$new_job`, compound jobs) from ORCA 6 mixed jobs.** The job isolation added in 4.1.3 did not recognise ORCA 6's `$$$ JOB NUMBER n $$$` banner, so a summary could pair one job's SCF energy with another job's Gibbs energy. The banner is now recognised. Top-level keys hold the last job only. `jobs` summarises every job (keywords, energy, <S**2>, optimisation, thermochemistry, counts). The summary marks values with `[job N]` and lists each job. `parse FILE --job N` reports an earlier job, and the window shows a job selector for multi-job files.
+
+## 5.3.3 — 2026-12-05
+
+- Dipole moment: in earlier versions the 3D arrow was drawn reversed by default, pointing opposite to the printed vector. It now points the same way. New Anchor choice (geometric centroid, center of mass, center of nuclear charge, coordinate origin) and Position choice (arrow centered on the anchor, tail at it, or head at it).
+- Code formatted with ruff; no behaviour change.
+
+## 5.3.2 — 2026-11-23
+
+- README restructured like the GAMESS and Gaussian READMEs.
+
+## 5.3.1 — 2026-11-23
+
+- README: new screenshots taken beside the MoleditPy window, with animations.
+
+## 5.3.0 — 2026-11-19
+
+- Thermochemistry: an Energy unit selector (Eh, kcal/mol, kJ/mol, eV) converts every energy row; copy and CSV export follow the shown unit. The Property column fits its text, so the dialog is narrower.
+
+## 5.2.3 — 2026-11-19
+
+- Thermochemistry: separate Value and Unit columns; any cell selection can be copied.
+
+## 5.2.2 — 2026-11-19
+
+- README: document the command line, with `python -m` alongside `moleditpy -r`.
+
+## 5.2.1 — 2026-11-18
+
+- Command line: new `xyz` command writes the final structure, or every step with `--all`.
+
+## 5.2.0 — 2026-11-18
+
+- Command line: new `parse` command for `moleditpy --run-plugin` prints a summary or, with `--json`, the parsed data. Optimisation convergence is reported on its own line, and partial (still running) output is accepted.
+
+## 5.1.1 — 2026-11-18
+
+- NBO: in 5.1.0 tables stopped at atom 100 and dropped their last row, so molecules above 100 atoms had incomplete NBO results. Fixed.
+
+## 5.1.0 — 2026-11-15
+
+- NBO: the remaining NBO sections are parsed and shown in Bond Analysis.
+
+## 5.0.7 — 2026-11-14
+
+- Declare PySide6-Essentials instead of PySide6 as the dependency.
+
+## 5.0.6 — 2026-11-05
+
+- A dropped file is taken as a copy and opened after the drop returns.
+
+## 5.0.5 — 2026-10-30
+
+- The mouse wheel scrolls settings dialogs instead of changing the control under the pointer.
+- README pages use the shared MoleditPy manual layout.
+
+## 5.0.4 — 2026-10-23
+
+- Adopt the versioned shared maintenance tools; Zenodo drafts are kept and resumed after a failed archive.
+- Tests add independent MO amplitude and UHF export references.
+
+## 5.0.3 — 2026-10-22
+
+Mostly affects incomplete or unusual outputs:
+
+- Energy components lost their exponent (-2.1e-4 read as -2.1).
+- Merged atom labels shifted the Hirshfeld and MBIS columns onto the wrong atoms; an empty charge scheme inherited another scheme's charges.
+- A trajectory step could borrow the next step's coordinates; gradient numbering mixed 0- and 1-based atoms.
+- A malformed frequency row shifted IR, Raman and normal-mode associations by one mode.
+- TD-DFT states without a summary row were placed at wavelength 0.
+- Analyzer window lifecycle fixes.
+
+## 5.0.2 — 2026-10-21
+
+- Fix MO generation callbacks.
+
+## 5.0.1 — 2026-10-20
+
+- Fix ORCA structure parsing on Python 3.9; declare the supported Python range.
+
+## 5.0.0 — 2026-10-19
+
+- MoleditPy 5: the plugin uses PySide6 and supports MoleditPy 5.x.
+- Audited first-party code is licensed LGPL-3.0-or-later.
+
+## 4.1.3 — 2026-10-11
+
+From an audit of ten findings (issue #9):
+
+- **Wrong results: MO coefficient rows were dropped when fixed-width numbers touched** (a negative sign filling the gap). Benzene lost rows in 6 orbitals; large basis sets lost many. Cubes for those orbitals were refused, or wrong.
+- **Wrong results: multi-job files took the basis set from the first job and the coefficients from the last**, so orbitals were drawn from a mismatched basis.
+- **Wrong results: open-shell orbitals and <S**2> of an earlier job survived into a later restricted job.** Final results are now isolated from preceding jobs (but see 5.4.0: ORCA 6's banner was still missed).
+- The energy diagram could load another job's cube file from the same folder.
+- TD-DFT stick CSV export wrote the broadened curve's values instead of the oscillator strengths (23,150,000 instead of 0.1).
+- The Force viewer showed an invented 0.0 energy for cycles without one.
+- A reused parser kept data from the previous file.
+- The charge legend colours disagreed with the atom colours.
+- NMR coupling simulation lost the frequency ratio of two-letter nuclei; deleting the active custom reference left stale shifts.
+
+## 4.1.2 — 2026-10-09
+
+- NMR: a completed coupling simulation was shown as cancelled.
+
+## 4.1.1 — 2026-10-09
+
+- XYZ trajectories: a non-positive atom count hung the loader; scientific notation in comments was mangled.
+- NMR: merges were lost when saving them failed.
+- A stale MEP sidecar file could replace the loaded geometry; it is now loaded only for NEB results. Closed MO windows no longer process generation results.
+
+## 4.1.0 — 2026-10-01
+
+- NMR: coupling simulation is off by default, cancellable, and runs off the UI thread.
+- Zenodo archiving no longer invents an "updated" date and resumes leftover drafts.
+
+## 4.0.2 — 2026-09-23
+
+- **Wrong results: outputs holding several runs mixed them.** IR, Raman and normal modes could come from an earlier run; NMR took the first summary instead of the last; TD-DFT merged states across runs, triplets overwrote singlets of the same number, and SOC states overwrote spin-free ones. Repeated sections now take the last block.
+- **Wrong results: relaxed scans paired each step's energy with the unrelaxed geometry.**
+- Any negative frequency counted as imaginary.
+- The MO margin was labelled Bohr but used as Angstrom.
+- The energy diagram could load another molecule's cube file.
+- Files in cp1252/latin-1 were decoded as UTF-16 garbage; malformed rows crashed loading.
+- Close (accept) left isosurfaces and labels behind and did not save settings on Qt 6.3 and later.
+
+## 4.0.1 — 2026-09-22
+
+- MoleditPy compatibility badge; more tests.
+
+## 4.0.0 — 2026-09-19
+
+- Internal restructuring: the parser is split into four mixins and the NMR dialog into merge/plot/export mixins; settings share one read-merge-write helper; status messages go through one helper.
+- Every caught error is logged with the operation that failed; broad exception handlers are narrowed or justified.
+- Trajectory callbacks are guarded against a closed dialog.
+
+## 3.15.6 — 2026-09-18
+
+- Test coverage reported to Codecov.
+
+## 3.15.5 — 2026-09-15
+
+- No changes recorded.
+
+## 3.15.4 — 2026-08-25
+
+- The analyzer window opens 600 px to the right of the main window.
+
+## 3.15.2 — 2026-08-25
+
+- The analyzer window opens to the right of the main window, not at the top left.
+
+## 3.15.1 — 2026-08-25
+
+- The analyzer window opens offset from the main window instead of centered.
+
+## 3.15.0 — 2026-08-23
+
+- Optional NICS Analysis entry in the Analysis menu, opening the ORCA NICS Analyzer when it is installed.
+
+## 3.14.2 — 2026-08-15
+
+- Fix the loading progress dialog staying on screen after loading finishes.
+
+## 3.14.1 — 2026-08-15
+
+- Progress is shown while loading and reloading, and the file is named in the main window title.
+
+## 3.14.0 — 2026-08-12
+
+- Frequencies: each vibrational mode's dipole change on its own tab.
+- Spectrum axes stay wired when a replot finds no data.
+- Releases are archived to Zenodo automatically.
+- MO evaluation cross-checked between def2-SVP and def2-QZVP.
+
+## 3.13.3 — 2026-07-31
+
+- Compare MOs: Refresh button; the window opens on the right orbitals.
+
+## 3.13.2 — 2026-07-31
+
+- Compare MOs: the comparison redraws live, and each cube records how it was built.
+
+## 3.13.1 — 2026-07-31
+
+- Compare MOs: slots fill from the table selection or the frontier orbitals; Sync Iso button.
+
+## 3.13.0 — 2026-07-31
+
+- New Compare MOs window.
+
+## 3.12.2 — 2026-07-31
+
+- The plugin version is stamped into generated cubes, and a Regenerate option rebuilds existing ones, so cubes from before 3.12.0 (wrong f/g shapes) can be found and replaced.
+- Settings saving hardened.
+
+## 3.12.1 — 2026-07-31
+
+- **Wrong results, all earlier versions: shells the engine could not evaluate were skipped silently**, so every later shell read the wrong slice of coefficients and the orbital drawn was wrong but plausible. Such basis sets are now refused.
+
+## 3.12.0 — 2026-07-31
+
+Correctness release.
+
+- **Wrong results, all earlier versions: f and g orbital isosurfaces had the wrong shape.** The f-shell normalization ignored how angular momentum was spread across the axes, so five of seven f components were not spherical harmonics (f(z³) nodal cone 28.6° instead of 39.23°); g components had inconsistent norms (g(+2) about twice g(+1)). Only basis sets with f or g functions are affected; s, p and d orbitals were always correct. **Regenerate cube files and figures made from such basis sets.** The tables are now derived and checked against scipy's spherical harmonics in CI.
+- **Wrong results, all earlier versions: Raman spectra showed depolarization ratios, not activities.** The `(cm**-1)` token in the header shifted the column lookup by one, affecting the plot, the mode table and both CSV exports. ORCA 4-style IR tables read the TX column for the same reason. **Re-export Raman data.**
+- CD spectrum CSV export dropped every negative band; the plot on screen was correct.
+- Cube files flagged as Angstrom were converted from Bohr anyway, inflating the isosurface 1.89 times.
+- ORCA 5 and earlier TD-DFT tables without an eV column read wavenumbers as eV when the detailed state block was absent.
+- Mayer rows with fewer columns vanished; charge columns were taken from the first atom only; HOMO was found by electron count, wrong for fractional occupations.
+- Reopening the analyzer left atom picking dead.
+
+## 3.11.1 — 2026-07-29
+
+- Multi-data-set cube files are de-interleaved.
+
+## 3.11.0 — 2026-07-29
+
+- **Wrong results: dipole components were atomic units labelled Debye** (2.54 times too small).
+- **Wrong results: TD-DFT spectrum broadening was √2 too narrow** (a 3000 cm⁻¹ setting drew 2121 cm⁻¹).
+- **Wrong results: J-couplings were divided by the theoretical pair count**, collapsing multiplets (for example J/6 for a methyl group).
+
+## 3.10.3 — 2026-07-22
+
+- Frequencies window size adjusted.
+
+## 3.10.2 — 2026-07-21
+
+- Analyzer dialogs never closed.
+
+## 3.10.1 — 2026-07-18
+
+- MO CSV export shifted every column one place left and dropped the Hartree column. Re-export MO tables made with earlier versions.
+- NMR: platinum no longer inherits phosphorus's default axis range.
+- Test coverage raised to 80%.
+
+## 3.10.0 — 2026-07-16
+
+- NMR: merging could delete the wrong peak groups or wipe the saved merge file; Esc closes every analysis dialog through its normal close path.
+- Settings files are written atomically.
+- MO cubes with a negative atom count (DSET_IDS block) are supported.
+
+## 3.9.2 — 2026-07-15
+
+- Fix 3D picking offset on Retina/HiDPI screens.
+
+## 3.9.1 — 2026-07-11
+
+- NMR: fix a merge crash on missing atom symbols; shift values on 3D labels (opt-in); explicit merge saving with a prompt on close.
+- Corrupt cube grids are reported instead of loaded silently.
+
+## 3.9.0 — 2026-07-08
+
+- Status bar load summary with termination status, and a persistent imaginary-mode indicator.
+- XYZ trajectory energy labels and malformed coordinates no longer crash.
+
+## 3.8.4 — 2026-07-06
+
+- The camera resets when a file is loaded by drop or opener.
+
+## 3.8.3 — 2026-07-06
+
+- Atom colour overrides are cleared on every new file load.
+- NBO perturbation energies and hybrids were read from the first block, not the final one.
+- Spin contamination summary moved from Atomic Charges to SCF Trace.
+
+## 3.8.2 — 2026-07-06
+
+- Fix a document-reset gap, faster charge colouring, first/last navigation in trajectories.
+
+## 3.8.1 — 2026-07-04
+
+- Release of 3.8.0's changes.
+
+## 3.8.0 — 2026-07-04
+
+- The 3D camera is not refitted when an analysis dialog opens.
+- README and LICENSE are included in the release package.
+
+## 3.7.0 — 2026-06-30
+
+- The SCF trace stopped at the first SOSCF separator line, so later iterations were missing.
+
+## 3.6.9 — 2026-06-28
+
+- Energy diagram: symmetric electron-arrow shifting for UKS and RKS.
+
+## 3.6.8 — 2026-06-28
+
+- Energy diagram: electron arrows shift apart on overlapping orbital levels.
+
+## 3.6.7 — 2026-06-28
+
+- Existing cube files in `_cubes` subdirectories are found instead of regenerated.
+
+## 3.6.6 — 2026-06-28
+
+- Frequencies: manual displacement slider, double-click reset, default scale 1.0; bond drawing fallback for charged molecules.
+
+## 3.6.5 — 2026-06-27
+
+- Faster loading from a directory.
+
+## 3.6.4 — 2026-06-27
+
+- Tooltips, and cleanup of sub-dialogs.
+
+## 3.6.3 — 2026-06-27
+
+- Convergence graph plots the absolute energy change.
+
+## 3.6.2 — 2026-06-27
+
+- Housekeeping only.
+
+## 3.6.1 — 2026-06-27
+
+- Convergence graph layout: larger plot area, markers beside the Y axes.
+
+## 3.6.0 — 2026-06-27
+
+- Forces: modeless convergence-threshold graph with one Y axis per metric and a metric dropdown; follows running jobs.
+- Dummy atom handling fixed.
+
+## 3.5.1 — 2026-06-27
+
+- Logging goes through the application's logging setup.
+
+## 3.5.0 — 2026-06-27
+
+- Help > About menu.
+
+## 3.4.6 — 2026-06-26
+
+- An analyzer opened without a file shows "No file loaded".
+
+## 3.4.5 — 2026-06-26
+
+- The menu entry moved to Extensions > ORCA Result Analyzer.
+
+## 3.4.4 — 2026-06-26
+
+- The analyzer can be opened without a file.
+
+## 3.4.3 — 2026-06-26
+
+- A folder or file can be dragged onto the window.
+
+## 3.4.2 — 2026-06-26
+
+- Select from Directory menu; dummy-atom bond fix.
+
+## 3.4.1 — 2026-06-26
+
+- Opening or reloading an output no longer marks the project modified.
+
+## 3.4.0 — 2026-06-26
+
+- DA, DU, X: and unknown dummy atom labels are handled when loading the 3D structure.
+
+## 3.3.1 — 2026-06-26
+
+- Fix an IndexError in the trajectory window when there are no steps.
+
+## 3.3.0 — 2026-06-25
+
+- ORCA run status shown in the window; Open Output button and menu.
+
+## 3.2.1 — 2026-06-25
+
+- Plot picks and clicks respond to the left button only.
+
+## 3.2.0 — 2026-06-24
+
+- New parsers: <S**2> spin contamination, dispersion correction, Mayer bond orders, NBO orbitals, hybrids and E(2) perturbation, post-HF energy components (MP2, CCSD(T)).
+- Analysis menu with Bond Analysis and Properties panels, 3D highlighting and copyable tables.
+- **Wrong results, all earlier versions: open-shell (UHF/UKS) orbitals were read as restricted.** Alpha orbitals were mislabelled and beta orbitals silently dropped, so HOMO/LUMO and MO diagrams were wrong for every radical, triplet or unrestricted job. Now split correctly; CHELPG and RESP charge headers match real ORCA output.
+
+## 3.1.1 — 2026-06-22
+
+- Internal cleanup.
+
+## 3.1.0 — 2026-06-22
+
+- Lint fixes; releases tagged by pushing a version tag.
+
+## 3.0.0 — 2026-06-20
+
+- MoleditPy 4: all host access goes through the PluginContext API; supported MoleditPy is 4.x.
+
+## 2.6.0 — 2026-06-16
+
+- UI usability: the TD-DFT info header stays at the top; MO rendering no longer mismatches after toggling controls.
+
+## 2.5.4 — 2026-05-26
+
+- Relaxed scans: scan coordinates did not match the trajectory steps; zero-energy points are filtered.
+
+## 2.5.3 — 2026-04-30
+
+- NMR selection visualisation fixed.
+
+## 2.5.2 — 2026-04-23
+
+- NMR 3D atom picking fixed; it works independently of Select Mode.
+
+## 2.5.1 — 2026-04-23
+
+- Fix a launch issue.
+
+## 2.5.0 — 2026-04-23
+
+- Optimisations include the FINAL ENERGY EVALUATION step.
+- **Wrong results: the dipole magnitude was the atomic-unit value shown as Debye** (1.097 instead of 2.787 for the test molecule).
+- Long file paths no longer widen the window; the directory is elided, never the file name.
+
+## 2.4.1 — 2026-04-15
+
+- Fix a parse error in the parser.
+
+## 2.4.0 — 2026-04-15
+
+- Bond orders are determined on load and when an animation stops; the 3D view resets to the final structure when a non-trajectory analysis opens.
+- Bug and performance fixes across the analyzer modules.
+- Headless test suite and CI.
+
+## 1.7.3 — 2026-03-01
+
+- NMR: nmrsim controls are always shown, greyed out with a tooltip when it is missing.
+
+## 1.7.2 — 2026-02-20
+
+- Fix CSV export.
+
+## 1.7.1 — 2026-02-20
+
+- Frequencies: Unscaled preset.
+
+## 1.7.0 — 2026-02-20
+
+- Improved Frequencies dialog.
+
+## 2.3.1 — 2026-04-11
+
+- No release notes.
+
+## 2.3.0 — 2026-04-11
+
+- No release notes.
+
+## 2.2.0 — 2026-04-10
+
+- NMR dialog fixed.
+
+## 2.1.1 — 2026-04-06
+
+- No release notes.
+
+## 2.1.0 — 2026-04-04
+
+- No release notes.
+
+## 2.0.0 — 2026-04-02
+
+- Updated for MoleditPy 3.0.0.
+
+## 1.6.6 — 2026-02-17
+
+- MO dialog numbering starts from 0.
+
+## 1.6.5 — 2026-02-17
+
+- Dialog management fixed; a crash when copying the MO keyword fixed.
+
+## 1.6.4 — 2026-02-11
+
+- IR unit fixed.
+
+## 1.6.3 — 2026-02-10
+
+- No release notes.
+
+## 1.6.2 — 2026-02-10
+
+- No release notes.
+
+## 1.6.1 — 2026-02-10
+
+- TD-DFT logic fixed further.
+
+## 1.6.0 — 2026-02-10
+
+- TD-DFT logic fixed.
+
+## 1.5.2 — 2026-02-10
+
+- IR graph interaction.
+
+## 1.5.1 — 2026-02-06
+
+- Window title updates fixed.
+
+## 1.5.0 — 2026-02-02
+
+- UKS orbital bug fixed (see 3.2.0: beta orbitals were still dropped until then).
+- Interactive orbital dialog.
+
+## 1.4.1 — 2026-02-01
+
+- No release notes.
+
+## 1.4.0 — 2026-02-01
+
+- J-coupling processing with the optional `nmrsim` package.
+
+## 1.3.0 — 2026-01-31
+
+- NEB results supported.
+
+## 1.2.2 — 2026-01-31
+
+- No release notes.
+
+## 1.2.1 — 2026-01-31
+
+- No release notes.
+
+## 1.2.0 — 2026-01-31
+
+- ORCA 4 and 5 supported in addition to ORCA 6.
+
+## 1.1.0 — 2026-01-31
+
+- No release notes.
+
+## 1.0.0 — 2026-01-30
+
+- No release notes.
+
+## 0.6.2 — 2026-01-30
+
+- No release notes.
+
+## 0.6.1 — 2026-01-29
+
+- No release notes.
+
+## 0.6.0 — 2026-01-29
+
+- No release notes.
+
+## 0.5.0 — 2026-01-28
+
+- No release notes.
+
+## 0.4.0 — 2026-01-28
+
+- No release notes.
+
+## 0.3.0 — 2026-01-28
+
+- No release notes.
+
+## 0.2.0 — 2026-01-27
+
+- No release notes.
+
+## 0.1.0 — 2026-01-27
+
+- First release.
