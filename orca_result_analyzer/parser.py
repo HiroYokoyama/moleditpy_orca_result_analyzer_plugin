@@ -47,14 +47,18 @@ class OrcaParser(
             "excitation_energies": [],  # TDDFT
             "dipole": None,
             "dipoles": None,
+            "atom_ghost": [],  # Parallel to atoms: True for ghost atoms (H:, NICS points)
             "nmr_shielding": [],
+            "nics": [],  # Ghost-atom NMR points: {atom_idx, nics, coords}
             "nmr_couplings": [],
             "charges": {},  # Type -> List
             "version": None,
             "scan_steps": [],
             "all_steps": [],
             "termination_status": "Running",
+            "jobs": [],  # One summary per job; see job_summary
         }
+        self.job_data = []
 
     #: (method name, label) in execution order. Gradients must be parsed
     #: before the trajectory so they can be linked to it.
@@ -87,25 +91,87 @@ class OrcaParser(
         ("parse_scan_results_table", "Reading scan results"),
     )
 
+    #: ORCA's banner for each job of a compound or ``$new_job`` input,
+    #: framed in ``*`` or ``$`` depending on the version.
+    JOB_BANNER = re.compile(r"^\s*[*$]*\s*JOB NUMBER\s+(\d+)\s*[*$]*\s*$")
+
     def load_from_memory(self, content, filename="", progress=None):
-        """Store the ORCA output text and run parse_all on it."""
+        """Store the ORCA output text and run parse_all on it.
+
+        Top-level keys describe the last job only; ``data["jobs"]`` summarises
+        every job of the final run and ``job_data`` holds each job's full dict.
+        """
         self._reset_data()
         self.filename = filename
         self.raw_content = content
         lines = content.splitlines()
         # Concatenated runs and compound jobs must not share final properties.
-        start = 0
+        run_start = 0
         version_line = None
         for i, line in enumerate(lines):
             if re.match(r"^\s*Program Version\s+\d", line):
-                start = i
+                run_start = i
                 version_line = line
-            elif re.match(r"^\s*\*?\s*JOB NUMBER\s+\d+\s*\*?\s*$", line):
-                start = i
-        self.lines = lines[start:]
-        if version_line and not any("Program Version" in line for line in self.lines):
-            self.lines.insert(0, version_line)
-        self.parse_all(progress=progress)
+        banners = [
+            i for i in range(run_start, len(lines)) if self.JOB_BANNER.match(lines[i])
+        ]
+        bounds = list(zip(banners, banners[1:] + [len(lines)])) or [
+            (run_start, len(lines))
+        ]
+        keywords = self._job_keywords(
+            lines[run_start : banners[0] if banners else None]
+        )
+
+        for k, (start, end) in enumerate(bounds):
+            job_lines = lines[start:end]
+            if version_line and not any("Program Version" in l for l in job_lines):
+                job_lines.insert(0, version_line)
+            if k < len(bounds) - 1:
+                job = OrcaParser()
+                job.filename = filename
+                job.lines = job_lines
+                job.parse_all(progress=self._job_progress(progress, k, len(bounds)))
+                if job.data["termination_status"] == "Running":
+                    # ORCA only moves on once a job has finished.
+                    job.data["termination_status"] = "Terminated normally"
+                self.job_data.append(job.data)
+            else:
+                self.lines = job_lines
+                self.parse_all(progress=self._job_progress(progress, k, len(bounds)))
+                self.job_data.append(self.data)
+        numbers = [int(self.JOB_BANNER.match(lines[i]).group(1)) for i in banners]
+        numbers = numbers or [1]
+        self.data["jobs"] = [
+            job_summary(n, data, keywords[n - 1] if 0 < n <= len(keywords) else "")
+            for n, data in zip(numbers, self.job_data)
+        ]
+
+    @staticmethod
+    def _job_progress(progress, k, n):
+        """Map one job's step progress onto the whole file's."""
+        if progress is None or n == 1:
+            return progress
+
+        def report(done, total, label):
+            prefix = f"Job {k + 1}/{n}: " if done < total or k == n - 1 else ""
+            progress(k * total + done, n * total, prefix + label)
+
+        return report
+
+    @staticmethod
+    def _job_keywords(echo_lines):
+        """The ``!`` keyword lines of each job in the input echo."""
+        keywords = [[]]
+        for line in echo_lines:
+            match = re.match(r"^\|\s*\d+>\s?(.*)$", line)
+            if not match:
+                continue
+            text = match.group(1).strip()
+            if text.lower().startswith("$new_job"):
+                keywords.append([])
+            elif text.startswith("!"):
+                keywords[-1].append(text[1:].strip())
+        return [" ".join(k) for k in keywords]
 
     def parse_all(self, progress=None):
         """Run every parse step.
@@ -120,3 +186,25 @@ class OrcaParser(
             getattr(self, method)()
         if progress is not None:
             progress(total, total, "Finished")
+
+
+def job_summary(index, data, keywords=""):
+    """The per-job values listed under ``data["jobs"]``."""
+    freqs = [m["freq"] for m in data.get("frequencies") or [] if m.get("freq")]
+    thermal = data.get("thermal") or {}
+    s2 = data.get("spin_s2")
+    return {
+        "index": index,
+        "keywords": keywords,
+        "scf_energy": data.get("scf_energy"),
+        "spin_s2": s2.get("actual") if isinstance(s2, dict) else None,
+        "optimized": any(
+            step.get("type") == "opt_final" for step in data.get("scan_steps") or []
+        )
+        or None,
+        "thermal": dict(thermal) if thermal else None,
+        "n_frequencies": len(freqs),
+        "n_imaginary": sum(1 for f in freqs if f < -IMAGINARY_FREQ_THRESHOLD),
+        "n_excited_states": len(data.get("tddft") or []),
+        "n_nmr_shieldings": len(data.get("nmr_shielding") or []),
+    }

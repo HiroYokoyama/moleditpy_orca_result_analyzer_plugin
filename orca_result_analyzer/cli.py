@@ -33,7 +33,7 @@ def _empty(value):
 
 
 #: Keys the parser fills with a default whatever the file holds.
-_ALWAYS_SET = ("termination_status", "charge", "mult")
+_ALWAYS_SET = ("termination_status", "charge", "mult", "jobs")
 
 
 def _found_anything(data):
@@ -45,11 +45,20 @@ def _found_anything(data):
     )
 
 
-def parse_file(path):
-    """Read and parse *path*, returning the parser's data dict."""
+def parse_file(path, job=None):
+    """Read and parse *path*, returning the parser's data dict.
+
+    *job* (1-based, as numbered in ``data["jobs"]``) selects one job of a
+    compound or ``$new_job`` run instead of the last; KeyError if absent.
+    """
     parser = OrcaParser()
     parser.load_from_memory(read_orca_text(path), path)
-    return parser.data
+    if job is None:
+        return parser.data
+    for summary, data in zip(parser.data["jobs"], parser.job_data):
+        if summary["index"] == job:
+            return data
+    raise KeyError(job)
 
 
 def _formula(atoms):
@@ -57,6 +66,16 @@ def _formula(atoms):
     order = [s for s in ("C", "H") if s in counts] if "C" in counts else []
     order += sorted(s for s in counts if s not in order)
     return "".join(s + (str(counts[s]) if counts[s] > 1 else "") for s in order)
+
+
+def real_atoms(data):
+    """Symbols of the real atoms, and how many ghost atoms were left out."""
+    atoms = data.get("atoms") or []
+    ghost = data.get("atom_ghost") or []
+    if len(ghost) != len(atoms):
+        return list(atoms), 0
+    kept = [sym for sym, is_ghost in zip(atoms, ghost) if not is_ghost]
+    return kept, len(atoms) - len(kept)
 
 
 def _optimisation_converged(data):
@@ -80,6 +99,52 @@ def _frontier(orbitals):
     return homo, lumo
 
 
+_TAGGED = (
+    "Molecule:",
+    "SCF energy:",
+    "<S**2>:",
+    "HOMO/LUMO:",
+    "Dipole:",
+    "Steps:",
+    "Optimised:",
+    "Frequencies:",
+    "Gibbs:",
+    "Excited:",
+    "NMR:",
+    "Charges:",
+    "NBO:",
+)
+
+
+def _job_lines(jobs):
+    """Two lines per job: its keywords, then the values it produced."""
+    lines = []
+    for job in jobs:
+        lines.append(
+            f"  Job {job['index']}:     {job.get('keywords') or '(no keywords)'}"
+        )
+        values = []
+        if job.get("scf_energy") is not None:
+            values.append(f"E {job['scf_energy']:.10f} Eh")
+        if job.get("spin_s2") is not None:
+            values.append(f"<S**2> {job['spin_s2']:.4f}")
+        if job.get("optimized"):
+            values.append("optimised")
+        if job.get("n_frequencies"):
+            values.append(
+                f"{job['n_frequencies']} modes ({job['n_imaginary']} imaginary)"
+            )
+        gibbs = (job.get("thermal") or {}).get("gibbs")
+        if gibbs is not None:
+            values.append(f"G {gibbs:.8f} Eh")
+        if job.get("n_excited_states"):
+            values.append(f"{job['n_excited_states']} excited states")
+        if job.get("n_nmr_shieldings"):
+            values.append(f"{job['n_nmr_shieldings']} NMR shieldings")
+        lines.append("             " + (", ".join(values) or "(no results)"))
+    return lines
+
+
 def summary_lines(path, data):
     """Human-readable lines describing what *data* holds."""
     lines = [f"File:        {path}"]
@@ -88,11 +153,14 @@ def summary_lines(path, data):
         version = f"{PROGRAM} {version}"
     lines.append(f"Program:     {version}")
     lines.append(f"Status:      {data.get('termination_status') or 'unknown'}")
-    atoms = data.get("atoms") or []
-    if atoms:
+    atoms, ghosts = real_atoms(data)
+    if atoms or ghosts:
+        text = f"Molecule:    {_formula(atoms)}, {len(atoms)} atoms"
+        if ghosts:
+            text += f" (+{ghosts} ghost)"
         lines.append(
-            f"Molecule:    {_formula(atoms)}, {len(atoms)} atoms, "
-            f"charge {data.get('charge', 0)}, multiplicity {data.get('mult', 1)}"
+            f"{text}, charge {data.get('charge', 0)}, "
+            f"multiplicity {data.get('mult', 1)}"
         )
     if data.get("scf_energy") is not None:
         lines.append(f"SCF energy:  {data['scf_energy']:.10f} Eh")
@@ -132,9 +200,24 @@ def summary_lines(path, data):
         )
     excited = data.get("tddft") or data.get("excitation_energies") or []
     if excited:
-        lines.append(f"Excited:     {len(excited)} states")
+        by_mult = Counter(s.get("mult") for s in excited if isinstance(s, dict))
+        text = f"Excited:     {len(excited)} states"
+        if len(by_mult) > 1:
+            text += (
+                " ("
+                + ", ".join(
+                    f"{n} mult {m}" for m, n in sorted(by_mult.items(), key=str)
+                )
+                + ")"
+            )
+        lines.append(text)
     if data.get("nmr_shielding"):
-        lines.append(f"NMR:         {len(data['nmr_shielding'])} shieldings")
+        nics = len(data.get("nics") or [])
+        nuclei = len(data["nmr_shielding"]) - nics
+        text = f"NMR:         {nuclei} shieldings"
+        if nics:
+            text += f", {nics} NICS points (ghost atoms)"
+        lines.append(text)
     charges = data.get("charges") or {}
     if charges:
         lines.append("Charges:     " + ", ".join(charges))
@@ -143,6 +226,17 @@ def summary_lines(path, data):
             f"NBO:         {len(data['nbo_orbitals'])} orbitals, "
             f"{len(data.get('nbo_perturbation') or [])} E(2) entries"
         )
+    jobs = data.get("jobs") or []
+    if len(jobs) > 1:
+        tag = f"  [job {jobs[-1]['index']}]"
+        lines = lines[:3] + [
+            line + tag if line.startswith(_TAGGED) else line for line in lines[3:]
+        ]
+        lines.append(
+            f"Jobs:        {len(jobs)} in this run; values above are from job "
+            f"{jobs[-1]['index']}, the last"
+        )
+        lines += _job_lines(jobs)
     present = sorted(key for key, value in data.items() if not _empty(value))
     lines.append("")
     lines.append("Sections:    " + ", ".join(present))
@@ -177,6 +271,12 @@ def _build_parser():
         "the summary lists the keys present",
     )
     parse.add_argument(
+        "--job",
+        type=int,
+        metavar="N",
+        help="report job N of a compound or $new_job run instead of the last",
+    )
+    parse.add_argument(
         "-o",
         "--output",
         metavar="PATH",
@@ -208,13 +308,16 @@ def _build_parser():
     return parser
 
 
-def _load(path):
+def _load(path, job=None):
     """Parse *path*, or report why not; returns (data, None) or (None, status)."""
     try:
-        data = parse_file(path)
+        data = parse_file(path, job)
     except OSError as exc:
         print(f"Error: cannot read {path}: {exc}", file=sys.stderr)
         return None, 1
+    except KeyError:
+        print(f"Error: {path} has no job {job}.", file=sys.stderr)
+        return None, 2
     if not _found_anything(data):
         print(f"Error: {path} does not look like {PROGRAM} output.", file=sys.stderr)
         return None, 1
@@ -293,7 +396,7 @@ def _parse_command(args):
     if args.section and not args.json:
         print("Error: --section needs --json.", file=sys.stderr)
         return 2
-    data, status = _load(args.file)
+    data, status = _load(args.file, args.job)
     if data is None:
         return status
     if args.json:

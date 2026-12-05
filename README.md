@@ -143,8 +143,31 @@ python -m orca_result_analyzer parse job.out
 |---|---|
 | `parse FILE` | Prints a summary: program version, termination, formula, charge and multiplicity, SCF energy, <S**2>, HOMO/LUMO gap, dipole, steps and whether an optimisation converged, frequencies with the number of imaginary modes, Gibbs energy, excited states, NMR, charges and NBO, each only when the file has it. The last line lists the sections present. |
 | `parse FILE --json` | Prints the parsed data the analysis windows read, as JSON. `-s NAME` (repeatable) keeps only those top-level sections; `--indent N` sets the indent. |
+| `parse FILE --job N` | Reports job N of a compound or `$new_job` run instead of the last; works with and without `--json`. |
 | `xyz FILE` | Writes the final structure as XYZ in Angstrom, with the SCF energy in the comment line. |
 | `xyz FILE --all` | Writes a multi-frame XYZ: the points of a scan or IRC, otherwise every optimisation cycle, each with its energy in the comment line. |
+
+**Multi-job outputs** (`$new_job`, compound jobs). The top-level keys hold
+the **last job only**; nothing is carried over from an earlier job, so after
+`Opt Freq` followed by `NMR` the top-level `thermal` and `frequencies` are
+empty. `jobs` lists every job of the run as
+`{index, keywords, scf_energy, spin_s2, optimized, thermal, n_frequencies,
+n_imaginary, n_excited_states, n_nmr_shieldings}` (a single entry for an
+ordinary file), and `--job N` gives one job's full data. The summary tags its
+values with `[job N]` and lists each job. In the window, a job selector
+appears under the file information for such files.
+
+**Ghost atoms** (`H:` in the input, e.g. NICS probe points) stay in `atoms`
+and `coords` so atom indices keep matching the output; `atom_ghost` is a
+parallel list of booleans, every `nmr_shielding` entry has `ghost`, and `nics`
+lists the ghost points as `{atom_idx, nics, coords}` with `nics` = −σ. The
+summary formula and atom count leave ghosts out, and the NMR window shows real
+nuclei only.
+
+**TD-DFT** states carry `mult`. A run with triplets returns singlets and
+triplets alike; states whose multiplicity differs from the ground state
+(triplets of a closed-shell run) keep zero oscillator and rotatory strengths,
+and the spectrum window shows only the ground-state multiplicity.
 
 Every command takes `-o PATH` to write a file instead of standard output.
 The exit status is 0 on success, 1 when the file cannot be read, is not ORCA
