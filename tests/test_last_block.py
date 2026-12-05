@@ -129,7 +129,10 @@ class TestTDDFTTakesTheLastRun(unittest.TestCase):
             1.5, 2.5, header="TD-DFT/TDA EXCITED STATES (TRIPLETS)"
         )
         data = _parse(text, "parse_tddft")
-        self.assertEqual([s["energy_ev"] for s in data["tddft"]], [3.0, 4.0])
+        by_mult = {
+            m: [s["energy_ev"] for s in data["tddft"] if s["mult"] == m] for m in (1, 3)
+        }
+        self.assertEqual(by_mult, {1: [3.0, 4.0], 3: [1.5, 2.5]})
 
 
 if __name__ == "__main__":

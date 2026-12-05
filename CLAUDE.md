@@ -154,6 +154,12 @@ Match what `parser.py` actually produces, or tests pass against fiction:
 - NBO hybrids are dicts with `atom_sym`, `atom_idx`, `s_pct`, `p_pct`, `d_pct`,
   `label`.
 - FMO rows label atoms with a single `"0-C"` token.
+- TD-DFT states carry `mult`; triplets of a closed-shell run are included with
+  zero strengths, and `show_tddft` passes on only the ground-state multiplicity.
+- `atoms` stays a list of symbols; ghosts are flagged in the parallel
+  `atom_ghost` list and in each `nmr_shielding` entry's `ghost`.
+- Top-level keys are the last job of a `$new_job` / compound run; `jobs` holds
+  per-job summaries and `parser.job_data` each job's full dict.
 
 ## Conventions
 

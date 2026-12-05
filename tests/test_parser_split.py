@@ -31,6 +31,7 @@ _EXPECTED = {
             "_parse_xyz_row",
             "parse_xyz_content",
             "parse_basic",
+            "_read_nuclear_charges",
             "parse_termination_status",
             "parse_trajectory",
             "parse_scan",
