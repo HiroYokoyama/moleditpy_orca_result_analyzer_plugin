@@ -113,20 +113,20 @@ except ImportError:
     Point3D = None
 
 # Imported Modules for Analysis
-from .mo_analysis import MODialog  # noqa: E402
-from .freq_analysis import FrequencyDialog  # noqa: E402
-from .traj_analysis import TrajectoryResultDialog  # noqa: E402
-from .force_analysis import ForceViewerDialog, ConvergenceGraphDialog  # noqa: E402
-from .charge_analysis import ChargeDialog  # noqa: E402
-from .dipole_analysis import DipoleDialog  # noqa: E402
-from .nmr_analysis import NMRDialog  # noqa: E402
-from .tddft_analysis import TDDFTDialog  # noqa: E402
-from .thermal_analysis import ThermalTableDialog  # noqa: E402
-from .scf_analysis import SCFTraceDialog  # noqa: E402
-from .nics_bridge import nics_analyzer_available, open_nics_analyzer  # noqa: E402
+from .mo_analysis import MODialog
+from .freq_analysis import FrequencyDialog
+from .traj_analysis import TrajectoryResultDialog
+from .force_analysis import ForceViewerDialog, ConvergenceGraphDialog
+from .charge_analysis import ChargeDialog
+from .dipole_analysis import DipoleDialog
+from .nmr_analysis import NMRDialog
+from .tddft_analysis import TDDFTDialog
+from .thermal_analysis import ThermalTableDialog
+from .scf_analysis import SCFTraceDialog
+from .nics_bridge import nics_analyzer_available, open_nics_analyzer
 
-from . import PLUGIN_VERSION  # noqa: E402
-import logging  # noqa: E402
+from . import PLUGIN_VERSION
+import logging
 
 
 class _DirectoryFilePicker(QDialog):

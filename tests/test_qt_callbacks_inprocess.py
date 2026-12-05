@@ -29,7 +29,7 @@ def load_helper(application):
     core.QCoreApplication = MagicMock()
     core.QCoreApplication.instance.return_value = application
     core.Qt = MagicMock()
-    core.Slot = lambda *types_: (lambda function: function)
+    core.Slot = lambda *types_: lambda function: function
     package = types.ModuleType("PySide6")
     package.QtCore = core
     with patch.dict(sys.modules, {"PySide6": package, "PySide6.QtCore": core}):
@@ -44,7 +44,9 @@ class InProcessCallbackTests(unittest.TestCase):
         callbacks, core = load_helper(application=object())
         received, signal, terminal = [], MagicMock(), MagicMock()
         receiver = callbacks.connect_queued(
-            signal, lambda *args: received.append(args), signature=(int, str),
+            signal,
+            lambda *args: received.append(args),
+            signature=(int, str),
             cleanup=(terminal,),
         )
         signal.connect.assert_called_once_with(
@@ -69,9 +71,15 @@ class InProcessCallbackTests(unittest.TestCase):
 
     def test_receiver_classes_are_shared_per_signature(self):
         callbacks, _ = load_helper(application=object())
-        first = callbacks.connect_queued(MagicMock(), lambda value: None, signature=(int,))
-        second = callbacks.connect_queued(MagicMock(), lambda value: None, signature=(int,))
-        third = callbacks.connect_queued(MagicMock(), lambda value: None, signature=(str,))
+        first = callbacks.connect_queued(
+            MagicMock(), lambda value: None, signature=(int,)
+        )
+        second = callbacks.connect_queued(
+            MagicMock(), lambda value: None, signature=(int,)
+        )
+        third = callbacks.connect_queued(
+            MagicMock(), lambda value: None, signature=(str,)
+        )
         self.assertIs(type(first), type(second))
         self.assertIsNot(type(first), type(third))
 

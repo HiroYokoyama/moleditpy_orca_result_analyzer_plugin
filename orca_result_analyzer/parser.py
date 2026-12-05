@@ -8,10 +8,10 @@ from .parser_properties import _PropertyParsingMixin, AU_TO_DEBYE
 from .parser_spectra import _SpectraParsingMixin, IMAGINARY_FREQ_THRESHOLD
 
 __all__ = [
-    "ParseCancelled",
-    "OrcaParser",
     "AU_TO_DEBYE",
     "IMAGINARY_FREQ_THRESHOLD",
+    "OrcaParser",
+    "ParseCancelled",
 ]
 
 
