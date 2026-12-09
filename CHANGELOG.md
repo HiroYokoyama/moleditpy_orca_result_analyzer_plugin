@@ -8,6 +8,10 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 5.4.1 — 2026-12-09
+
+- NICS Analysis hands the file to the ORCA NICS Analyzer through its public `open_file()` (NICS Analyzer 0.8.2 and later) instead of its private functions, so a later NICS release cannot break the hand-off by renaming them. Older NICS releases are still opened the previous way.
+
 ## 5.4.0 — 2026-12-05
 
 - **Wrong results, 4.0.2 to 5.3.3: triplet states were dropped.** A TD-DFT/TDA run with triplets returned only its singlets. Now every state is returned. Each state carries `mult`, read from `Mult n`, the SINGLETS/TRIPLETS header, or else the ground state. This works with ORCA 6's continued numbering and with older outputs that restart triplets at STATE 1. Triplets of a closed-shell run keep zero strengths, and the spectrum window still shows the ground-state multiplicity only.
