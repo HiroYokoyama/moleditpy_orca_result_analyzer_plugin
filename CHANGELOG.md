@@ -8,6 +8,11 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 5.5.0 — 2026-12-10
+
+- **Wrong results, 3.11.0 to 5.4.1: imaginary modes smaller than 10 cm-1 were not counted.** A mode ORCA flags as `***imaginary mode***` (for example -4.7 cm-1) was dropped from `imaginary_freq_count`, from `n_imaginary` in `jobs`, from the CLI summary and from the status label, so a structure with a small imaginary mode was reported as a minimum. Every negative frequency is now counted, as ORCA flags it and as cclib reports it; ORCA's projected translations and rotations are printed as 0.00 and are not negative. Recheck any minimum whose frequencies were read with an affected version.
+- New `thermal.imaginary_freqs` and `jobs[].imaginary_freqs` list every imaginary frequency; `soft_imaginary_count` / `n_soft_imaginary` count those above -10 cm-1. The CLI summary, the status label and the Thermochemistry window list the values and mark the small ones as likely numerical noise. `IMAGINARY_FREQ_THRESHOLD` now only sets that mark.
+
 ## 5.4.1 — 2026-12-09
 
 - NICS Analysis hands the file to the ORCA NICS Analyzer through its public `open_file()` (NICS Analyzer 0.8.2 and later) instead of its private functions, so a later NICS release cannot break the hand-off by renaming them. Older NICS releases are still opened the previous way.
