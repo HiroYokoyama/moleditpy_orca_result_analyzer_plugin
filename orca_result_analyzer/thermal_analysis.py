@@ -218,8 +218,7 @@ class ThermalTableDialog(QDialog):
             listed = data.get("imaginary_freqs") or []
             if listed:
                 text += " (" + ", ".join(f"{f:.1f}" for f in listed) + ")"
-            unit = "cm-1" if listed else ""
-            rows.append(("Imaginary Frequencies", text, unit))
+            rows.append(("Imaginary Frequencies", text, "cm-1" if listed else ""))
 
         if self.chk_details.isChecked():
             rows.append(("Detailed Corrections", _SECTION))
