@@ -139,14 +139,20 @@ class TestImaginaryFrequencyCount(unittest.TestCase):
         self.assertEqual(classify_imaginary([0.0] * 6 + [34.1]), ([], []))
 
     def test_a_small_imaginary_mode_in_a_real_output_is_counted(self):
+        """acetone-opt.out with mode 6 edited in memory to -4.70 cm-1;
+        the fixture file itself is unchanged."""
         from orca_result_analyzer.parser import OrcaParser
 
         path = os.path.join(SAMPLES, "acetone-opt.out")
         with open(path, "r", encoding="utf-8", errors="ignore") as fh:
             content = fh.read()
-        content = content.replace(
+        edited = content.replace(
             "     6:      34.13 cm**-1", "     6:      -4.70 cm**-1"
         )
+        self.assertEqual(
+            sum(a != b for a, b in zip(content.splitlines(), edited.splitlines())), 1
+        )
+        content = edited
         parser = OrcaParser()
         parser.load_from_memory(content, path)
         thermal = parser.data["thermal"]
