@@ -8,6 +8,11 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 5.5.1 — 2026-12-10
+
+- **Frequencies window: real vibrations could be hidden, 5.5.0 and earlier.** The mode list hid the first six (or five) modes whenever all of them were within 20 cm-1, taking them for translations and rotations. For a linear molecule whose lowest vibration is within 20 cm-1, that vibration was hidden with the five 0.00 modes, a small imaginary one included. Only the leading modes ORCA prints as exactly 0.00 (its projected translations and rotations) are now hidden, so every vibration is listed.
+- The note on imaginary modes smaller than 10 cm-1 now reads "may be numerical noise; check the mode" instead of "likely numerical noise": a small imaginary mode is often noise, but only looking at the mode or reoptimising along it tells.
+
 ## 5.5.0 — 2026-12-10
 
 - **Wrong results, 3.11.0 to 5.4.1: imaginary modes smaller than 10 cm-1 were not counted.** A mode ORCA flags as `***imaginary mode***` (for example -4.7 cm-1) was dropped from `imaginary_freq_count`, from `n_imaginary` in `jobs`, from the CLI summary and from the status label, so a structure with a small imaginary mode was reported as a minimum. Every negative frequency is now counted, as ORCA flags it and as cclib reports it; ORCA's projected translations and rotations are printed as 0.00 and are not negative. Recheck any minimum whose frequencies were read with an affected version.
