@@ -8,6 +8,10 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 5.5.2 — 2026-12-11
+
+- The analyzer keeps its light look when the operating system is in dark mode. The main window and every analysis dialog opened from it had turned black, with some menu, label and button text drawn white on light backgrounds and unreadable.
+
 ## 5.5.1 — 2026-12-10
 
 - **Frequencies window: real vibrations could be hidden, 5.5.0 and earlier.** The mode list hid the first six (or five) modes whenever all of them were within 20 cm-1, taking them for translations and rotations. For a linear molecule whose lowest vibration is within 20 cm-1, that vibration was hidden with the five 0.00 modes, a small imaginary one included. Only the leading modes ORCA prints as exactly 0.00 (its projected translations and rotations) are now hidden, so every vibration is listed.
