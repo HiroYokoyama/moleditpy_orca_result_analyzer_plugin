@@ -46,6 +46,8 @@ _EXPECTED = {
             "parse_mo_coeffs",
             "parse_orbital_energies",
             "parse_basis_set",
+            "orca_component_signs",
+            "parse_orca_signs",
             "parse_scf_trace",
         ],
     ),

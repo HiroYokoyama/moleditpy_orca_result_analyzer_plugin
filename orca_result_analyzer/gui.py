@@ -25,7 +25,8 @@ from .fixed_theme import FixedTheme
 from .loading import load_orca_parser
 from .parser import classify_imaginary, format_imaginary
 from .utils import (
-    normalize_atom_symbol,
+    drop_scan_summaries,
+    structure_symbols,
     determine_bonds_without_dummies,
     list_orca_output_files,
     clear_atom_color_overrides,
@@ -1227,9 +1228,9 @@ class OrcaResultAnalyzerDialog(QDialog):
             mol = Chem.RWMol()  # pylint: disable=no-member
             conf = Chem.Conformer(len(atoms))  # pylint: disable=no-member
 
-            for i, sym in enumerate(atoms):
-                # pylint: disable-next=no-member
-                idx = mol.AddAtom(Chem.Atom(normalize_atom_symbol(sym)))
+            symbols = structure_symbols(atoms, self.parser.data.get("atom_ghost"))
+            for i, sym in enumerate(symbols):
+                idx = mol.AddAtom(Chem.Atom(sym))  # pylint: disable=no-member
                 x, y, z = coords[i]
                 conf.SetAtomPosition(idx, Point3D(x, y, z))
 
@@ -1344,7 +1345,7 @@ class OrcaResultAnalyzerDialog(QDialog):
 
     def show_trajectory(self):
         """Open the Trajectory/NEB dialog on the parsed optimization or scan steps."""
-        data = self.parser.data.get("scan_steps", [])
+        data = drop_scan_summaries(self.parser.data.get("scan_steps", []))
         if not data:
             QMessageBox.warning(
                 self, "No Info", "No trajectory steps (Optimization / Scan) found."
@@ -1369,7 +1370,7 @@ class OrcaResultAnalyzerDialog(QDialog):
 
     def show_convergence_graph_direct(self):
         """Open the convergence graph directly (Shift+click shortcut), without the force viewer."""
-        scan_steps = self.parser.data.get("scan_steps", [])
+        scan_steps = drop_scan_summaries(self.parser.data.get("scan_steps", []))
         if not scan_steps:
             QMessageBox.warning(
                 self, "No Convergence Data", "No optimization trajectory steps found."

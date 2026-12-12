@@ -351,6 +351,14 @@ def xyz_frame(atoms, coords, comment):
     return "\n".join(lines)
 
 
+def _without_ghosts(atoms, coords, ghost):
+    """Drop ghost points (ZA = 0), which an XYZ file would read as real atoms."""
+    if len(ghost) != len(atoms):
+        return atoms, coords
+    kept = [(a, c) for a, c, g in zip(atoms, coords, ghost) if not g]
+    return [a for a, _ in kept], [c for _, c in kept]
+
+
 def _step_comment(step):
     if step.get("type") == "scan_step" and step.get("scan_step_id") is not None:
         parts = [f"point {step['scan_step_id']}"]
@@ -377,6 +385,7 @@ def _xyz_command(args):
     if data is None:
         return status
     name = os.path.basename(args.file)
+    ghost = data.get("atom_ghost") or []
     if args.all:
         steps = trajectory_steps(data)
         if not steps:
@@ -386,7 +395,10 @@ def _xyz_command(args):
             )
             return 1
         frames = [
-            xyz_frame(s["atoms"], s["coords"], f"{name}  {_step_comment(s)}")
+            xyz_frame(
+                *_without_ghosts(s["atoms"], s["coords"], ghost),
+                f"{name}  {_step_comment(s)}",
+            )
             for s in steps
         ]
     else:
@@ -396,7 +408,9 @@ def _xyz_command(args):
         comment = name
         if data.get("scf_energy") is not None:
             comment += f"  E = {data['scf_energy']:.10f} Eh"
-        frames = [xyz_frame(data["atoms"], data["coords"], comment)]
+        frames = [
+            xyz_frame(*_without_ghosts(data["atoms"], data["coords"], ghost), comment)
+        ]
     _write(args, "\n".join(frames))
     return 0
 

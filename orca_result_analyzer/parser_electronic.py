@@ -3,6 +3,14 @@
 import re
 import logging
 
+#: ORCA's basis-function label in an MO coefficient row: "1s", "2pz", "1f+3".
+_AO_LABEL = re.compile(r"^\d+[spdfghik]")
+
+#: Spherical components (l: m values) whose sign ORCA defines inverted
+#: relative to the standard real solid harmonics the engine evaluates. The
+#: Molden analyzer applies the same table to files written by orca_2mkl.
+ORCA_INVERTED_COMPONENTS = {3: (3, -3), 4: (3, -3, 4, -4)}
+
 
 class _ElectronicParsingMixin:
     """MO coefficient, orbital energy, basis set and SCF trace parsing for OrcaParser."""
@@ -76,7 +84,7 @@ class _ElectronicParsingMixin:
                 if not line:
                     curr += 1
                     continue
-                if "TIMINGS" in line:
+                if "TIMINGS" in line or line.startswith("*"):
                     break
                 if "--------" in line:
                     curr += 1
@@ -193,6 +201,11 @@ class _ElectronicParsingMixin:
                             orb = parts[2]
                             val_strs = parts[3:]
                         else:
+                            curr += 1
+                            continue
+                        if not _AO_LABEL.match(orb):
+                            # A population-analysis row ("0 C :  0.0164")
+                            # whose value count matches a short last block.
                             curr += 1
                             continue
 
@@ -356,6 +369,51 @@ class _ElectronicParsingMixin:
                         )
 
                 curr += 1
+
+    def orca_component_signs(self):
+        """Per-basis-function sign mapping ORCA's components onto standard real harmonics."""
+        signs = []
+        for shell in self.data.get("basis_set_shells") or []:
+            l_val = shell["l"]
+            inverted = ORCA_INVERTED_COMPONENTS.get(l_val, ())
+            # ORCA orders each shell m = 0, +1, -1, +2, -2, ...
+            ms = [0] + [m for k in range(1, l_val + 1) for m in (k, -k)]
+            signs += [-1.0 if m in inverted else 1.0 for m in ms]
+        return signs
+
+    def parse_orca_signs(self):
+        """Convert the MO coefficients to the engine's sign convention.
+
+        ORCA's f(+-3), g(+-3) and g(+-4) functions are the negatives of the
+        standard real solid harmonics. Read unchanged, those contributions enter
+        with the wrong sign: the orbital still looks plausible, but C^T S C for
+        the def2-QZVP benzene sample deviates from the identity by up to 580.
+        """
+        signs = self.orca_component_signs()
+        if -1.0 not in signs:
+            return
+        letters = "spdfghik"
+        expected = [
+            letters[shell["l"]]
+            for shell in self.data.get("basis_set_shells") or []
+            for _ in range(2 * shell["l"] + 1)
+        ]
+        for key, mo in (self.data.get("mo_coeffs") or {}).items():
+            rows = mo.get("coeffs") or []
+            if len(rows) != len(signs):
+                continue  # the MO dialog refuses a basis-set mismatch
+            shells = [str(r.get("orb", "")).lstrip("0123456789")[:1] for r in rows]
+            if any(s and s != e for s, e in zip(shells, expected)):
+                logging.warning(
+                    "ORCA: AO labels of MO %s do not follow the basis-set shell"
+                    " order; its f/g signs were left as printed",
+                    key,
+                )
+                continue
+            for row, sign in zip(rows, signs):
+                if sign < 0:
+                    row["coeff"] = -row["coeff"]
+            self.data["orca_sign_fix"] = True
 
     def parse_basis_set(self):
         """Parse Basis Set information needed for MO visualization"""

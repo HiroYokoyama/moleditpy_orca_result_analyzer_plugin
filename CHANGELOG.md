@@ -8,6 +8,25 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 5.6.0 — 2026-12-12
+
+Correctness release.
+
+- **Wrong results, all earlier versions: MO isosurfaces and cube files were wrong for basis sets with f or g functions** (def2-TZVP, def2-QZVP, cc-pVTZ and larger). ORCA's f(±3), g(±3) and g(±4) functions are the negatives of the standard real solid harmonics the engine evaluates, and their coefficients were used unchanged. Occupied and frontier orbitals of light-atom molecules barely change (under 2% of the isosurface), but virtual orbitals are wrong, often beyond recognition: on def2-QZVP benzene, `C^T S C` deviated from the identity by up to 580 instead of 8e-6. The coefficients are now converted when the output is read, the same way the Molden Analyzer reads `orca_2mkl` files, and a test checks the orthonormality of real orbitals. **Regenerate cube files and figures made from such basis sets.** ([#43](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/43))
+- **Wrong results, all earlier versions: the highest virtual orbitals of about a third of all jobs got extra coefficients** when ORCA's last MO block had one or two columns: population-analysis rows were read as coefficients, and the MO window refused those orbitals. ([#44](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/44))
+- **Wrong results, all earlier versions: ORCA 5 length-gauge CD spectra were all zero**, because that table's title has no "ELECTRIC DIPOLE". **Re-plot or re-export ORCA 5 CD spectra.** ([#45](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/45))
+- **Wrong results, all earlier versions: every output was flagged as an NEB**, because ORCA's header credits its NEB authors, so a leftover `<name>_MEP_trj.xyz` beside any output replaced its structure and steps. ([#46](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/46))
+- **Wrong results, all earlier versions: open-shell NBO charges were the beta-spin populations.** They now come from the spin-summed table. ([#47](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/47))
+- **Wrong results, all earlier versions: ghost atoms (`H:`, ZA = 0) were treated as hydrogens** in the 3D structure and its bond perception, in the dipole arrow's anchor, and in the command line's XYZ export. ([#48](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/48))
+- **Wrong results, all earlier versions: relaxed scans showed each converged point twice** in "All Trajectory", the convergence graph and the Forces slider, the first time before cycle 1 (41 frames instead of 36 in the ethane scan sample). ([#49](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/49))
+- **Wrong results, all earlier versions: "Reload from File" in the Forces window replaced an earlier job of a multi-job output with the last job**, under the earlier job's name. ([#50](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/50))
+- **Wrong results, all earlier versions: simulated NMR spectra drew wrong peak heights**, because the grid was coarser than the default 1 Hz lines (a 3:1 pair came out 2.8:1; 13C lines could drop to 8% of their height). The simulated-spectrum CSV had the same values. **Re-export simulated spectra.** ([#54](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/54))
+- **IR and Raman bands were drawn √2 narrower than the Sigma setting.** Sigma is now the Gaussian standard deviation, as for TD-DFT since 3.x, so bands are √2 wider than before at the same setting. ([#55](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/55))
+- The energy diagram picked the wrong HOMO and LUMO with fractional occupations; it now uses the MO table's 0.1 threshold. ([#52](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/52))
+- The NBO detail window numbered hybrid atoms from 0 under NBO's 1-based header. ([#51](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/51))
+- The MO table converted Hartree to eV with 27.2114 instead of CODATA 27.211386, visible only for deep core levels. ([#53](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/53))
+- The TD-DFT broadening box rounded eV values to 2 decimals (3000 cm⁻¹ became 2984 cm⁻¹). ([#56](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/56))
+
 ## 5.5.2 — 2026-12-11
 
 - The analyzer keeps its light look when the operating system is in dark mode. The main window and every analysis dialog opened from it had turned black, with some menu, label and button text drawn white on light backgrounds and unreadable.

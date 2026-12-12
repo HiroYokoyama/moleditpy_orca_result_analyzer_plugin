@@ -8,6 +8,9 @@ import math
 
 _XYZ_NUMBER = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?"
 
+#: An NEB, NEB-CI, NEB-TS or ZOOM-NEB keyword in the echoed "!" input line.
+_NEB_KEYWORD = re.compile(r"^\|\s*\d+>\s*!.*\bNEB\b", re.IGNORECASE)
+
 
 class _StructureParsingMixin:
     """Geometry, trajectory, gradient and scan parsing for OrcaParser."""
@@ -223,7 +226,8 @@ class _StructureParsingMixin:
 
             if "RELAXED SURFACE SCAN" in uu:
                 self.data["is_scan"] = True
-            if "NUDGED ELASTIC BAND" in uu or " NEB " in uu:
+            # Not a bare " NEB ": every ORCA header credits its NEB authors.
+            if "NUDGED ELASTIC BAND" in uu or _NEB_KEYWORD.match(line):
                 self.data["is_neb"] = True
 
             if "CURRENT TRAJECTORY WILL BE WRITTEN TO" in uu:

@@ -144,6 +144,29 @@ Only the polynomials are hand-written; every constant is derived. This is
 deliberate — the d table was hand-derived and correct, but the f and g tables
 were hand-derived and wrong in two different ways.
 
+## ORCA's sign convention
+
+ORCA's own f(+3), f(-3), g(+3), g(-3), g(+4) and g(-4) functions are the
+**negatives** of the standard real solid harmonics this engine evaluates (the
+same tables as the Gaussian, GAMESS and Molden analyzers' engines). Every other
+component, and the m = 0, +1, -1, +2, -2, ... order, agrees.
+
+The engine is kept identical to its siblings; the difference is resolved once,
+when the output is read. `parse_orca_signs` (in `parser_electronic.py`)
+negates those coefficients using `ORCA_INVERTED_COMPONENTS`, the same table the
+Molden analyzer applies to files written by `orca_2mkl`, and sets
+`data["orca_sign_fix"]`. So the stored coefficients of those six components
+carry the engine's sign, not the sign ORCA printed; every other coefficient is
+exactly as printed. Anything that feeds coefficients to the engine gets the
+right sign without doing anything itself.
+
+Left unconverted, the orbital still renders and still looks plausible, which
+is why this survived the shape, norm and nodal-angle checks below: they test
+each basis function on its own and cannot see a per-component sign
+convention. Measured on the def2-QZVP benzene sample, `C^T S C` deviated from
+the identity by up to 580 (0.031 among occupied orbitals) instead of 8e-6, and
+virtual orbitals changed beyond recognition (see issue #43).
+
 ## Historical bugs
 
 Both were fixed in v3.12.0. They are recorded here because both were live for
@@ -173,7 +196,9 @@ re-flattens rather than passing the array straight through.
 ## Verifying a change
 
 Anything touching the basis functions should be checked numerically, not
-visually. Three independent checks, all in `tests/test_mo_engine.py`:
+visually. Three checks of the functions themselves are in
+`tests/test_mo_engine.py`; a fourth, against the program, is in
+`tests/test_mo_orthonormality.py`:
 
 **1. Shape against an external reference.** A pure basis function must be
 radial × `Y_lm`. This is convention-independent: a program's normalization
@@ -197,3 +222,12 @@ the errors above:
 
 A distorted component still has the right symmetry and sign pattern, so
 these angles are usually the first thing to move.
+
+**4. Orthonormality of the program's own orbitals.** The checks above test the
+engine against mathematics; only this one tests it against ORCA.
+`tests/test_mo_orthonormality.py` builds the overlap matrix `S` of the engine's
+basis functions analytically and requires `C^T S C = I`, to the rounding of
+the printed coefficients, for every orbital of real outputs (def2-SVP for
+s/p/d, def2-QZVP for f and g). A wrong component order, sign, normalization or
+contraction in any shell breaks it by orders of magnitude, and it fails if the
+ORCA sign conversion is removed.
