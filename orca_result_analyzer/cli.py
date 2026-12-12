@@ -300,14 +300,14 @@ def _build_parser():
         "xyz",
         help="write the final structure, or every step, as XYZ",
         description="Write the final structure as XYZ in Angstrom, or with --all "
-        "every step as a multi-frame XYZ: the points of a scan or IRC, otherwise "
+        "every step as a multi-frame XYZ: the points of a scan, otherwise "
         "the optimisation cycles.",
     )
     xyz.add_argument("file", help=f"{PROGRAM} output file")
     xyz.add_argument(
         "--all",
         action="store_true",
-        help="every scan or IRC point, or every optimisation cycle, one frame "
+        help="every scan point, or every optimisation cycle, one frame "
         "each with its energy in the comment line",
     )
     xyz.add_argument(
@@ -374,7 +374,7 @@ def _step_comment(step):
 
 
 def trajectory_steps(data):
-    """The steps to write: a scan's or IRC's points, otherwise every cycle."""
+    """The steps to write: a scan's points, otherwise every cycle."""
     steps = [
         s for s in data.get("scan_steps") or [] if s.get("atoms") and s.get("coords")
     ]
@@ -392,7 +392,7 @@ def _xyz_command(args):
         steps = trajectory_steps(data)
         if not steps:
             print(
-                f"Error: {name} has no optimisation, scan or IRC steps.",
+                f"Error: {name} has no optimisation or scan steps.",
                 file=sys.stderr,
             )
             return 1
