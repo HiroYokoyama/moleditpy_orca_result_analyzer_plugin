@@ -140,9 +140,10 @@ S(a,b) = 2^L * (A-1)!! (B-1)!! (C-1)!! * N(a) * N(b)
 where `A = a_x + b_x` and so on, zero if any of `A`, `B`, `C` is odd. The
 `2^L` is chosen so a single monomial has `S(a,a) = 1`.
 
-Only the polynomials are hand-written; every constant is derived. This is
-deliberate — the d table was hand-derived and correct, but the f and g tables
-were hand-derived and wrong in two different ways.
+Only the f and g polynomials are hand-written; every constant is derived.
+This is deliberate — the f and g tables were hand-derived and wrong in two
+different ways. The d table is still written out by hand, with its one
+irrational constant, `sqrt(3)/2` in d(x^2-y^2), computed rather than typed.
 
 ## ORCA's sign convention
 
@@ -180,6 +181,14 @@ a long time and neither was visually obvious.
   disagreed *between* components — `g(+2)` came out with about twice the norm
   of `g(+1)`, so lobes of one component dominated others in a mixed MO.
 
+A third, harmless one was fixed in v5.6.1: d(x^2-y^2) used the typed
+constant 0.866025 for `sqrt(3)/2`, leaving that function at norm 0.9999991.
+Its contribution to an orbital was 4.7e-7 too small, which changed cube values
+by under 1e-6 relative. The quadrature check below (4 decimal places) cannot
+see an error that small; `tests/test_port_orca.py` now requires every d, f
+and g component to have angular norm 1 to within 1e-12, using the exact
+`_angular_overlap`.
+
 ## Grid and cube output
 
 `CalcWorker` builds a padded bounding box around the molecule, evaluates the
@@ -209,7 +218,8 @@ angular part something that is not a spherical harmonic. Compare against
 
 **2. Normalization.** Every component of every shell must integrate to 1
 against itself. `TestSphericalShellNormalization` does this on a spherical
-quadrature grid. Unequal norms within a shell mean the same MO coefficients
+quadrature grid, to 4 decimal places; `tests/test_port_orca.py` repeats it
+with the exact angular overlap, to 1e-12. Unequal norms within a shell mean the same MO coefficients
 produce the wrong linear combination.
 
 **3. Nodal angles.** These have closed forms and are the most sensitive to

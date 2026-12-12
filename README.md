@@ -86,7 +86,9 @@ convergence-threshold graph.
 Open a file through **File > Open**, by dropping it on MoleditPy or the analyzer
 window, or from **Extensions > ORCA Result Analyzer**. Dropping a folder opens a
 picker of the outputs in it. All analysis windows are modeless, tables copy with
-`Ctrl+C`, and presets, NMR references and saved merges are remembered.
+`Ctrl+C`, and presets, NMR references and saved merges are remembered (a saved
+merge that names a missing atom or mixes elements, for example one left by an
+earlier job of the same name, is ignored).
 Shortcuts: `Ctrl+O` open, `Shift+Ctrl+O` select from directory, `Ctrl+R` reload,
 `Ctrl+W` close.
 

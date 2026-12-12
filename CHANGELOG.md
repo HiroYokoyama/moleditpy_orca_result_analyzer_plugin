@@ -8,6 +8,15 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 5.6.1 — 2026-12-12
+
+Correctness release.
+
+- **Wrong results, all earlier versions: UV-Vis and CD spectra in nm cut off long-wavelength bands**, because the range around bands broadened in cm⁻¹ was a fixed 50 nm. A 700 nm state with a 3000 cm⁻¹ FWHM was shown and exported only from 650 to 750 nm, cut at 69% and 76% of its height, and the curve ended at 800 nm whatever manual range was set. The range is now worked out in cm⁻¹. **Re-export CSV files and figures of visible or near-infrared spectra.** ([#58](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/58))
+- **Wrong results, all earlier versions: saved NMR merges from an earlier result were applied unchecked.** When another molecule was calculated under the same name in the same folder, its old `-nmr_peak_info.json` groups could average a carbon with a hydrogen (a peak at -58.80 ppm instead of 2.65 and 2.57 ppm), count atoms that no longer exist, and turn a doublet into a triplet. Groups that name a missing atom or mix elements are now ignored and logged. **Reopen NMR results whose folder held a merge file from an earlier job of the same name.** ([#59](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/59))
+- The final stationary-point energy of an optimization was lost when the final evaluation printed more than 1500 lines before it (a larger molecule), so the converged frame dropped out of the Trajectory window and the XYZ export. The search now runs to the end of that section and no longer reaches into a later cycle. ([#60](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/60))
+- The pure d(x²−y²) function used 0.866025 for √3/2 (norm 0.9999991). The effect on cube values was under 1e-6 relative, so nothing needs to be regenerated.
+
 ## 5.6.0 — 2026-12-12
 
 Correctness release.
