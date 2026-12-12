@@ -148,6 +148,10 @@ other test modules stub out.
 Match what `parser.py` actually produces, or tests pass against fiction:
 
 - MO dicts are keyed `"0_alpha"` but carry a numeric `"id"`.
+- MO coefficients of ORCA's f(±3), g(±3), g(±4) functions are stored with the
+  engine's sign, the negative of ORCA's printout (`parse_orca_signs`).
+- In a relaxed scan, `scan_steps` holds one `"scan_step"` summary per point next
+  to its `opt_cycle`/`opt_final` entries; views drop it with `drop_scan_summaries`.
 - Convergence entries store the raw ORCA verdict string (`"YES"`/`"NO"`), not a
   bool.
 - `spin_s2` is a dict (`actual`/`ideal`/`contamination`), not a float.

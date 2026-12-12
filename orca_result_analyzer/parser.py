@@ -94,6 +94,7 @@ class OrcaParser(
         ("parse_tddft", "Reading TD-DFT excitations"),
         ("parse_nmr", "Reading NMR data"),
         ("parse_basis_set", "Reading basis set"),
+        ("parse_orca_signs", "Converting orbital sign conventions"),
         ("parse_scf_trace", "Reading SCF convergence"),
         ("parse_scan_results_table", "Reading scan results"),
     )

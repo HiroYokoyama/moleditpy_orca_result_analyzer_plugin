@@ -719,6 +719,7 @@ class _PropertyParsingMixin:
         hirshfeld_start = -1
         mayer_start = -1
         nbo_start = -1
+        nbo_run_read = False
         chelpg_start = -1
         mbis_start = -1
         resp_start = -1
@@ -734,8 +735,13 @@ class _PropertyParsingMixin:
                 hirshfeld_start = i
             elif "MAYER POPULATION ANALYSIS" in uu:
                 mayer_start = i
-            elif "NATURAL POPULATIONS" in uu:
+            elif "N A T U R A L   A T O M I C   O R B I T A L" in uu:
+                nbo_run_read = False
+            elif "NATURAL POPULATIONS" in uu and not nbo_run_read:
+                # The first table of an NBO run is the spin-summed one; an
+                # open-shell run follows it with alpha and beta tables.
                 nbo_start = i
+                nbo_run_read = True
             elif (
                 "CHELPG CHARGES" in uu
                 and "GENERATION" not in uu

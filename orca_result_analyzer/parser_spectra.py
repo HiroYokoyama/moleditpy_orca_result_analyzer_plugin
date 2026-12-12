@@ -520,7 +520,11 @@ class _SpectraParsingMixin:
 
             # CD Spectrum
             if "CD SPECTRUM" in line_upper:
-                if "ELECTRIC DIPOLE" in line_upper:
+                # ORCA 5 titles the length-gauge table plain "CD SPECTRUM".
+                if (
+                    "ELECTRIC DIPOLE" in line_upper
+                    or line_upper.strip() == "CD SPECTRUM"
+                ):
                     # Parse as 'rot_len' AND default 'rotatory_strength'
                     parse_summary_table(i, "rot_len")
                     parse_summary_table(i, "rotatory_strength")
