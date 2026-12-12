@@ -106,7 +106,7 @@ def _frontier(orbitals):
 
 _TAGGED = (
     "Molecule:",
-    "SCF energy:",
+    "Energy:",
     "<S**2>:",
     "HOMO/LUMO:",
     "Dipole:",
@@ -171,7 +171,9 @@ def summary_lines(path, data):
             f"multiplicity {data.get('mult', 1)}"
         )
     if data.get("scf_energy") is not None:
-        lines.append(f"SCF energy:  {data['scf_energy']:.10f} Eh")
+        lines.append(
+            f"Energy:      {data['scf_energy']:.10f} Eh (final single point)"
+        )
     s2 = data.get("spin_s2")
     if isinstance(s2, dict) and s2.get("actual") is not None:
         lines.append(f"<S**2>:      {s2['actual']:.4f} (ideal {s2.get('ideal')})")
