@@ -691,8 +691,18 @@ class _StructureParsingMixin:
             elif "FINAL ENERGY EVALUATION AT THE STATIONARY POINT" in uu_line:
                 # Read energy from this section
                 final_en = None
-                for k in range(i, min(i + 1500, len(self.lines))):
+                for k in range(i + 1, len(self.lines)):
                     uu_k = self.lines[k].strip().upper()
+                    if any(
+                        marker in uu_k
+                        for marker in (
+                            "OPTIMIZATION CYCLE",
+                            "RELAXED SURFACE SCAN STEP",
+                            "FINAL ENERGY EVALUATION AT THE STATIONARY POINT",
+                            "ORCA TERMINATED NORMALLY",
+                        )
+                    ):
+                        break
                     if "FINAL SINGLE POINT ENERGY" in uu_k:
                         try:
                             final_en = float(self.lines[k].split()[-1])

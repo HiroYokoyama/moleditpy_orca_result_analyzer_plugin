@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(__file__))
 from _parser_loader import load_standalone_parser
@@ -163,6 +164,35 @@ class TestXyzExportSkipsGhosts(unittest.TestCase):
         lines = out.getvalue().splitlines()
         self.assertEqual(lines[0], "3")
         self.assertEqual([line.split()[0] for line in lines[2:]], ["O", "H", "H"])
+
+    def test_every_step_has_only_real_atoms(self):
+        """``xyz --all`` writes each optimisation step without the ghosts too."""
+        import gui_harness
+
+        cli = gui_harness.load_isolated("cli")
+        atoms = ["O", "H", "H", "H"]
+        coords = [[0.0, 0.0, 0.0], [0.0, 0.76, -0.47], [0.0, -0.76, -0.47], [0, 0, 1.1]]
+        data = {
+            "atoms": atoms,
+            "coords": coords,
+            "atom_ghost": [False, False, False, True],
+            "scan_steps": [
+                {"type": "opt_cycle", "step": n, "atoms": atoms, "coords": coords}
+                for n in (1, 2)
+            ],
+        }
+        out = io.StringIO()
+        with (
+            patch.object(cli, "_load", return_value=(data, 0)),
+            contextlib.redirect_stdout(out),
+        ):
+            code = cli.main(["xyz", "--all", "water-nics.out"])
+        self.assertEqual(code, 0)
+        lines = out.getvalue().splitlines()
+        self.assertEqual(len(lines), 2 * (2 + 3))
+        for frame in (lines[:5], lines[5:]):
+            self.assertEqual(frame[0], "3")
+            self.assertEqual([line.split()[0] for line in frame[2:]], ["O", "H", "H"])
 
 
 if __name__ == "__main__":

@@ -18,6 +18,7 @@ except ImportError as e:
 from matplotlib.ticker import MaxNLocator
 
 from .utils import notify
+from .nmr_merge import usable_merge_groups
 
 # Lines x grid points broadcast at once: bounds memory and cancel latency
 _BROADCAST_BUDGET = 2_000_000
@@ -248,7 +249,7 @@ class _NMRPlotMixin:
         processed_indices = set()
 
         # 1. Merged groups
-        for group in self.merged_peaks:
+        for group in usable_merge_groups(self.merged_peaks, self.data):
             indices = group["indices"]
             # Include the group only if one of its atoms is on screen
             if any(idx in displayed_indices for idx in indices):
@@ -623,8 +624,9 @@ class _NMRPlotMixin:
         )
 
         # --- J-coupling and multiplet construction ---
+        groups = usable_merge_groups(self.merged_peaks, self.data)
         atom_to_group_size = {
-            idx: len(g["indices"]) for g in self.merged_peaks for idx in g["indices"]
+            idx: len(g["indices"]) for g in groups for idx in g["indices"]
         }
         all_multiplets = []
 
@@ -669,7 +671,7 @@ class _NMRPlotMixin:
                                     pid = next(
                                         (
                                             min(g["indices"])
-                                            for g in self.merged_peaks
+                                            for g in groups
                                             if other in g["indices"]
                                         ),
                                         other,
