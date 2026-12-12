@@ -8,6 +8,10 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 5.8.1 — 2026-12-12
+
+- Corrected the comment on ORCA's shell-letter table in `parser_electronic.py`: it still said I shells are refused by the engine, which has rendered them since 5.8.0; only K (`l = 7`) and beyond are refused. Comment-only change, no behaviour change.
+
 ## 5.8.0 — 2026-12-12
 
 - **Spherical h (`l=5`) and i (`l=6`) shells in the MO window.** Basis sets up to i functions (`cc-pV5Z`, `cc-pV6Z`) are now parsed and rendered in 3D, with ORCA's sign convention (`m = ±3, ±4` inverted for `l = 5` and `l = 6`) verified by analytic `C^T S C = I` across all orbitals and point-by-point against `orca_plot` cubes (`tests/test_mo_reference_orca_high_l.py`, including h- and i-dominated virtual orbitals and `6-31G(d)`). Shells beyond i (`l >= 7`, such as k shells) are parsed by letter and refused cleanly with `UnsupportedBasisError`.

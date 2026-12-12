@@ -6,9 +6,9 @@ import logging
 #: ORCA's basis-function label in an MO coefficient row: "1s", "2pz", "1f+3".
 _AO_LABEL = re.compile(r"^\d+[spdfghik]")
 
-#: ORCA's shell letters and their angular momentum. I and K are read too, so
-#: the engine refuses them by name instead of the MO dialog reporting a
-#: coefficient-count mismatch.
+#: ORCA's shell letters and their angular momentum. The engine renders S
+#: through I; K is read too, so the engine refuses it by name instead of the
+#: MO dialog reporting a coefficient-count mismatch.
 _SHELL_L = {letter: l_val for l_val, letter in enumerate("SPDFGHIK")}
 
 #: Spherical components (l: m values) whose sign ORCA defines inverted
