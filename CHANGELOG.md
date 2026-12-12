@@ -8,6 +8,10 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 5.8.0 — 2026-12-12
+
+- **Spherical h (`l=5`) and i (`l=6`) shells in the MO window.** Basis sets up to i functions (`cc-pV5Z`, `cc-pV6Z`) are now parsed and rendered in 3D, with ORCA's sign convention (`m = ±3, ±4` inverted for `l = 5` and `l = 6`) verified by analytic `C^T S C = I` across all orbitals and point-by-point against `orca_plot` cubes (`tests/test_mo_reference_orca_high_l.py`, including h- and i-dominated virtual orbitals and `6-31G(d)`). Shells beyond i (`l >= 7`, such as k shells) are parsed by letter and refused cleanly with `UnsupportedBasisError`.
+
 ## 5.7.0 — 2026-12-12
 
 - Raman depolarization ratios are shown. ORCA prints them beside the Raman activity ("Mode freq (cm**-1) Activity Depolarization"): 0.527709 / 0.165439 / 0.749965 for the H2O modes at 1637.77 / 3788.26 / 3882.78 cm-1 (activities 6.782360 / 77.087211 / 36.701474, `h2o_raman.out`). The Frequencies mode list has a Depolarization column next to Raman (0.5277 / 0.1654 / 0.7500), only for jobs that print one, and the Raman stick CSV reads `Raman Shift (cm-1),Activity (Å⁴/amu),Depolarization` with the unrounded ratios. The column is found from the table header, as the activity is, so ORCA 5 and 6 layouts both work; the parsed key is `raman_depol`. ([#70](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/70))

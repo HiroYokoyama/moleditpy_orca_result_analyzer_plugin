@@ -75,13 +75,17 @@ Components per shell type, in the order ORCA emits them:
 | 2 | D (spherical) | 5 | m = 0, +1, −1, +2, −2 |
 | 3 | F (spherical) | 7 | m = 0, +1, −1, +2, −2, +3, −3 |
 | 4 | G (spherical) | 9 | m = 0, +1, −1, …, +4, −4 |
+| 5 | H (spherical) | 11 | m = 0, +1, −1, …, +5, −5 |
+| 6 | I (spherical) | 13 | m = 0, +1, −1, …, +6, −6 |
 
 ORCA writes spherical (`5D`/`7F`) functions for d and above in standard
-output; the engine assumes this.
+output; the engine assumes this. For `l = 5` and `l = 6`, ORCA inverts the
+`m = ±3, ±4` components relative to standard real solid harmonics (the same
+`m` values as `l = 4`), handled in `ORCA_INVERTED_COMPONENTS`.
 
 ## Refusing what cannot be rendered exactly
 
-Anything beyond G (H shells in `aug-cc-pV5Z`, `def2-QZVPP` on heavy elements)
+Anything beyond I (K shells, `l >= 7`)
 has no definitions here. `_precompute_shells` raises `UnsupportedBasisError`
 rather than skipping the shell: skipping left `start_idx` unset and
 `current_idx` unadvanced, so every later shell read the wrong slice of the MO
@@ -92,7 +96,7 @@ so.
 basis function, so if `len(coeffs) != engine.n_basis` the basis set that was
 rebuilt is not the one the coefficients belong to — most often a shell
 `parser.parse_basis_set` did not recognise, since it only matches the letters
-`S P D F G`. That mismatch used to be absorbed by `min(len(raw), n_basis)`,
+`S P D F G H I K`. That mismatch used to be absorbed by `min(len(raw), n_basis)`,
 which silently truncated the vector and left every coefficient after the gap
 paired with the wrong basis function.
 

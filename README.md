@@ -56,7 +56,7 @@ convergence-threshold graph.
 - **SCF trace**: energy against iteration, all SCF cycles of the job as one continuous plot,
   each from its first DIIS iteration through the SOSCF/TRAH steps to convergence.
 - **Molecular orbitals**: energy levels with HOMO/LUMO marked, and 3D isosurfaces with
-  s to g shells, smooth shading and saved color presets. **Compare MOs** shows up to
+  s to i shells, smooth shading and saved color presets. **Compare MOs** shows up to
   four orbitals in one view, each with its own colors, isovalue, opacity and style,
   and generates missing cubes on demand; **Sync Iso** puts every slot on Orbital 1's
   contour level.
