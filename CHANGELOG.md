@@ -8,6 +8,15 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 5.6.2 — 2026-12-12
+
+Correctness release.
+
+- **Wrong results, all earlier versions: the SCF Trace window and its CSV export dropped the first iterations of every ORCA 6 SCF run after the first one.** ORCA 6 prints its "Starting incremental Fock matrix formation" note under the DIIS table's header, and the trace took the next header, the SOSCF one. In `acetone-opt.out` optimization cycle 2 started at iteration 3 (iterations 1 and 2, -192.8952785858 and -192.8953690229 Eh, were missing); the ethane scan sample lost 56 of 227 iterations over 14 of its 36 SCF runs (8 printed iterations became 4), and cycle 2 of `o2-opt_orb.out` lost iterations 1 to 4. Every SCF run of every sample now matches the printed iterations. ORCA 5 outputs were not affected. **Re-export SCF trace CSV files and figures of ORCA 6 optimizations and scans.** ([#63](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/63))
+- **Wrong results, all earlier versions: the NMR table showed J couplings without their sign.** ORCA prints J(H1,H2) = -12.003 Hz for methane (`nmr-coupling-test.out`); the J column, Copy Table and the table CSV read `H2=12.0`, and merged groups averaged the absolute values. The column now shows `H2=-12.0` and merged groups average the signed values; only the 0.1 Hz display cutoff uses |J|. The simulated multiplets are unchanged. **Re-copy or re-export NMR tables that list couplings.** ([#64](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/64))
+- **Wrong label, 5.2.0 to 5.6.1: `parse FILE` called ORCA's FINAL SINGLE POINT ENERGY the "SCF energy".** For MP2, coupled-cluster and excited-state jobs that is the correlated or excited-state total, not the SCF energy: `mp2-test.out` showed `SCF energy:  -76.1621234984 Eh`, the MP2 total, where the SCF energy is -75.9609839786 Eh; `ccsd-test.out` showed the CCSD(T) total and `benzene-opt-vex.out` the excited-state total. The line now reads `Energy:      -76.1621234984 Eh (final single point)`, as the Properties window labels it. The value itself was right. **Recheck any SCF energy taken from the command-line summary of a post-HF or TD-DFT job.** ([#65](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/65))
+- New reference test against real ORCA output with an effective core potential (HI, def2-TZVP, 28 core electrons of iodine replaced; `tests/test_mo_reference_orca_ecp.py`): C^T S C of the parsed orbitals deviates from the identity by 1.7e-6, the dialog's cubes match orca_plot's to 2.2e-6 (relative L2, exact grid), the Molden file's orbitals match the output's to 5e-7, and HOMO/LUMO are rows 12 and 13 with 26 electrons. No code change was needed.
+
 ## 5.6.1 — 2026-12-12
 
 Correctness release.

@@ -41,11 +41,18 @@ class Summary(unittest.TestCase):
         self.assertIn("Program:     ORCA 6.1.1", out)
         self.assertIn("Status:      Terminated normally", out)
         self.assertIn("Molecule:    C3H6O, 10 atoms, charge 0, multiplicity 1", out)
-        self.assertIn("SCF energy:  -192.8958723644 Eh\n", out)
+        self.assertIn("Energy:      -192.8958723644 Eh (final single point)\n", out)
         self.assertIn("Optimised:   converged", out)
         self.assertIn("Frequencies: 24 modes, 0 imaginary", out)
         self.assertIn("Gibbs:       -192.84077533 Eh at 298.15 K", out)
         self.assertIn("Steps:       5 opt_cycle, 1 opt_final", out)
+
+    def test_the_mp2_total_is_not_called_the_scf_energy(self):
+        # FINAL SINGLE POINT ENERGY is the MP2 total; the SCF energy is -75.9609839786.
+        code, out, err = _run("parse", _sample("mp2-test.out"))
+        self.assertEqual(code, 0, err)
+        self.assertIn("Energy:      -76.1621234984 Eh (final single point)\n", out)
+        self.assertNotIn("SCF energy", out)
 
     def test_an_open_shell_reports_spin_contamination(self):
         code, out, _ = _run("parse", _sample("o2-opt_orb.out"))

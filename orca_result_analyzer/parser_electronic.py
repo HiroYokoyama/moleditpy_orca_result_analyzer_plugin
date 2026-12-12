@@ -580,7 +580,16 @@ class _ElectronicParsingMixin:
                 or "INCREMENTAL FOCK MATRIX" in uu
             ):
                 header_idx = -1
+                # ORCA 6 prints the Fock-formation line under the DIIS header;
+                # searching only forward skipped to the SOSCF header.
+                for k in range(1, 4):
+                    uu_k = self.lines[max(i - k, 0)].upper()
+                    if "ITER" in uu_k and "ENERGY" in uu_k:
+                        header_idx = max(i - k, 0)
+                        break
                 for k in range(1, 15):
+                    if header_idx != -1:
+                        break
                     if i + k >= len(self.lines):
                         break
                     uu_k = self.lines[i + k].upper()

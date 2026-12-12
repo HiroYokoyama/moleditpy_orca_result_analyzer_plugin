@@ -53,7 +53,8 @@ convergence-threshold graph.
 
 ## Features
 
-- **SCF trace**: energy against iteration, all SCF cycles of the job as one continuous plot.
+- **SCF trace**: energy against iteration, all SCF cycles of the job as one continuous plot,
+  each from its first DIIS iteration through the SOSCF/TRAH steps to convergence.
 - **Molecular orbitals**: energy levels with HOMO/LUMO marked, and 3D isosurfaces with
   s to g shells, smooth shading and saved color presets. **Compare MOs** shows up to
   four orbitals in one view, each with its own colors, isovalue, opacity and style,
@@ -74,7 +75,8 @@ convergence-threshold graph.
   vibrational, rotational and translational contributions, in Eh, kcal/mol, kJ/mol or eV.
 - **TD-DFT**: excited states with simulated absorption and CD spectra.
 - **NMR**: shieldings as stick spectra per nucleus against TMS, CDCl3, DMSO-d6 or custom
-  references, J-coupling multiplets when ORCA prints the couplings (needs `nmrsim`),
+  references, J-coupling multiplets when ORCA prints the couplings (needs `nmrsim`;
+  the table's J column keeps ORCA's sign, the multiplets use |J|),
   merging of equivalent atoms, and two-way highlighting between peaks and atoms.
 - **Bond analysis**: Mayer bond orders, NBO orbitals with hybridization, and E(2)
   donor-acceptor energies; selecting a row highlights its atoms.
@@ -143,10 +145,10 @@ python -m orca_result_analyzer parse job.out
 
 | Command | What it does |
 |---|---|
-| `parse FILE` | Prints a summary: program version, termination, formula, charge and multiplicity, SCF energy, <S**2>, HOMO/LUMO gap, dipole, steps and whether an optimisation converged, frequencies with the number of imaginary modes, Gibbs energy, excited states, NMR, charges and NBO, each only when the file has it. The last line lists the sections present. |
+| `parse FILE` | Prints a summary: program version, termination, formula, charge and multiplicity, final single-point energy (`FINAL SINGLE POINT ENERGY`: the MP2, CCSD(T) or excited-state total where the job computes one, not the SCF energy), <S**2>, HOMO/LUMO gap, dipole, steps and whether an optimisation converged, frequencies with the number of imaginary modes, Gibbs energy, excited states, NMR, charges and NBO, each only when the file has it. The last line lists the sections present. |
 | `parse FILE --json` | Prints the parsed data the analysis windows read, as JSON. `-s NAME` (repeatable) keeps only those top-level sections; `--indent N` sets the indent. |
 | `parse FILE --job N` | Reports job N of a compound or `$new_job` run instead of the last; works with and without `--json`. |
-| `xyz FILE` | Writes the final structure as XYZ in Angstrom, with the SCF energy in the comment line. |
+| `xyz FILE` | Writes the final structure as XYZ in Angstrom, with the final single-point energy in the comment line. |
 | `xyz FILE --all` | Writes a multi-frame XYZ: the points of a scan or IRC, otherwise every optimisation cycle, each with its energy in the comment line. |
 
 **Multi-job outputs** (`$new_job`, compound jobs). The top-level keys hold
