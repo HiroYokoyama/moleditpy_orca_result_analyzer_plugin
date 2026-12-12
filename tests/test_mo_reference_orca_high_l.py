@@ -83,7 +83,7 @@ def _parse_and_engine(job):
     return parser, E.BasisSetEngine(shells)
 
 
-class TestOrcaReferenceHI(unittest.TestCase):
+class TestOrcaReferenceHighL(unittest.TestCase):
     """Verify ORCA 6-31G(d), cc-pV5Z (h), and cc-pV6Z (i) against C^T S C and cubes."""
 
     def test_orthonormality_and_cubes(self):
