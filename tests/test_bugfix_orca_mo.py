@@ -98,6 +98,36 @@ class TestDiagramFractionalOccupation(unittest.TestCase):
         )
         self.assertEqual((dlg.homo_energy, dlg.lumo_energy), (-0.5, 0.2))
 
+    def _arrows(self, data):
+        """(left edge, text) of every electron arrow the diagram paints."""
+        painter = MagicMock()
+        painter.fontMetrics.return_value.horizontalAdvance.return_value = 10
+        dlg = _diagram(data)
+        dlg.current_min, dlg.current_max = -1.5, 1.0
+        with patch.object(E, "QPainter", MagicMock(return_value=painter)):
+            dlg.paintEvent(object())
+        return [
+            (c.args[0].left(), c.args[2])
+            for c in painter.drawText.call_args_list
+            if len(c.args) == 3 and c.args[2] in ("↑↓", "↑", "↓")
+        ]
+
+    def test_smeared_levels_get_no_electrons(self):
+        self.assertEqual([t for _, t in self._arrows(self.DATA)], ["↑↓"] * 3)
+
+    def test_smeared_level_does_not_push_an_occupied_arrow_aside(self):
+        # A level 0.0001 Eh above the HOMO with 0.0004 electrons is not an
+        # occupied neighbour whose arrows the HOMO's must make room for.
+        arrows = self._arrows(
+            {
+                "type": "RHF",
+                "energies": [-1.0, -0.5, -0.4999, 0.6],
+                "occupations": [2.0, 2.0, 0.0004, 0.0],
+            }
+        )
+        self.assertEqual(len(arrows), 2)
+        self.assertEqual(arrows[0][0], arrows[1][0])
+
 
 class TestMOTableElectronvolts(unittest.TestCase):
     """The eV column uses the same Hartree as ORCA's E(eV) column."""
@@ -124,6 +154,23 @@ class TestMOTableElectronvolts(unittest.TestCase):
         rows = {tree.topLevelItem(i).text(0): tree.topLevelItem(i).text(3)
                 for i in range(tree.topLevelItemCount())}
         self.assertEqual(rows["0"], f"{-482.8 * CODATA_EV:.3f}")
+
+    def test_diagram_converts_an_ev_only_energy_with_codata(self):
+        mos = {
+            "0_restricted": {
+                "id": 0,
+                "energy_ev": -13137.0,
+                "occ": 2.0,
+                "spin": "restricted",
+            },
+            "1_restricted": {"id": 1, "energy": 0.1, "occ": 0.0, "spin": "restricted"},
+        }
+        dlg = M.MODialog(self.host, mos)
+        diagram = MagicMock()
+        with patch.object(M, "EnergyDiagramDialog", diagram):
+            dlg.show_mo_diagram()
+        energies = diagram.call_args.args[0]["energies"]
+        self.assertIn(-13137.0 / CODATA_EV, energies)
 
 
 def _parse(sample):

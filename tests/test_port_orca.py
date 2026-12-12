@@ -173,6 +173,58 @@ class TestStaleMergeGroups(unittest.TestCase):
         couplings = sorted(tuple(c) for _, _, cpl in captured for c in cpl)
         self.assertEqual(couplings, [(7.0, 1), (7.0, 1)])
 
+    def test_stale_group_does_not_join_two_partners_into_one(self):
+        # H2 couples to H1 (7 Hz) and H3 (3 Hz): a doublet of doublets. A stale
+        # group [1, 3, 9] (atom 9 no longer exists) is ignored for merging, but
+        # keying partners by it made H1 and H3 one partner with J = 5 Hz.
+        dlg = _methanol_like_dialog([{"indices": [1, 3, 9]}])
+        dlg.data.append({"atom_idx": 3, "atom_sym": "H", "shielding": 29.40})
+        dlg.displayed_data = [d for d in dlg.data if d["atom_sym"] == "H"]
+        dlg.couplings = [
+            {"atom_idx1": 1, "atom_idx2": 2, "coupling": 7.0},
+            {"atom_idx1": 2, "atom_idx2": 3, "coupling": 3.0},
+        ]
+        couplings = sorted(tuple(c) for c in self._multiplets(dlg))
+        self.assertEqual(couplings, [(3.0, 1), (3.0, 1), (7.0, 1), (7.0, 1)])
+
+    def test_ignored_groups_are_logged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dlg = _methanol_like_dialog([])
+            dlg.merged_peaks_file = os.path.join(tmp, "job-nmr_peak_info.json")
+            with open(dlg.merged_peaks_file, "w", encoding="utf-8") as fh:
+                fh.write('[{"indices": [0, 1]}, {"indices": [1, 2]}]')
+            with self.assertLogs(level="WARNING") as logs:
+                NMRDialog.load_merged_peaks(dlg)
+        self.assertEqual(len(logs.records), 1)
+        self.assertIn("[[0, 1]]", logs.output[0])
+        self.assertIn(dlg.merged_peaks_file, logs.output[0])
+
+    def _multiplets(self, dlg):
+        """Couplings of every multiplet plot_real_spectrum builds for the H view."""
+        dlg.current_nucleus = "H"
+        dlg.selected_peak_indices = set()
+        dlg.peaks_metadata = []
+        dlg.canvas = MagicMock()
+        for name in ("spin_mhz", "spin_real_width", "chk_real_spectrum", "chk_auto_x"):
+            setattr(dlg, name, MagicMock())
+        dlg.spin_mhz.value.return_value = 400.0
+        dlg.spin_real_width.value.return_value = 1.0
+        dlg.chk_real_spectrum.isChecked.return_value = True
+        dlg.chk_auto_x.isChecked.return_value = True
+        captured = []
+
+        def run(specs, grid, width):
+            captured.extend(specs)
+            raise RuntimeError("stop after the multiplets are built")
+
+        dlg._run_coupling_simulation = run
+        with (
+            patch.object(NP, "first_order_multiplet", object()),
+            self.assertRaises(RuntimeError),
+        ):
+            NMRDialog.plot_real_spectrum(dlg, MagicMock())
+        return [c for _, _, cpl in captured for c in cpl]
+
 
 class TestFinalStationaryPointEnergy(unittest.TestCase):
     """The final evaluation of a larger molecule prints more than 1500 lines

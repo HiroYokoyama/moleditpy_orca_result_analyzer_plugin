@@ -225,6 +225,85 @@ class TestGhostAtomsAreNotNuclei(unittest.TestCase):
         )
         self.assertAlmostEqual(float(p[2]), (0.1173 - 2 * 0.4692) / 3, places=9)
 
+    def test_the_dipole_window_anchors_the_arrow_without_ghosts(self):
+        """The window must hand the parser's ghost flags to anchor_point."""
+
+        def value(v):
+            return types.SimpleNamespace(value=lambda: v)
+
+        dlg = D.DipoleDialog.__new__(D.DipoleDialog)
+        dlg.dipole_data = {"vector_debye": [0.0, 0.0, 1.0]}
+        dlg.parent_dlg = types.SimpleNamespace(
+            mw=types.SimpleNamespace(plotter=MagicMock()),
+            parser=types.SimpleNamespace(data=dict(WATER_GHOSTS)),
+        )
+        dlg.arrow_actor = None
+        dlg.arrow_color = "cyan"
+        dlg.arrow_res = 20
+        dlg.chk_show = types.SimpleNamespace(isChecked=lambda: True)
+        dlg.chk_reverse = types.SimpleNamespace(isChecked=lambda: False)
+        dlg.spin_scale = value(1.0)
+        dlg.spin_width = value(0.2)
+        dlg.spin_alpha = value(1.0)
+        dlg.combo_anchor = types.SimpleNamespace(currentData=lambda: "centroid")
+        dlg.combo_place = types.SimpleNamespace(currentData=lambda: "tail")
+        arrows = []
+        with patch.object(
+            D.pv, "Arrow", lambda **k: arrows.append(k) or object(), create=True
+        ):
+            dlg.update_view()
+        self.assertEqual(len(arrows), 1)
+        # Centroid of O, H, H; with the two ghosts it would be +0.483.
+        self.assertAlmostEqual(
+            float(arrows[0]["start"][2]), (0.1173 - 2 * 0.4692) / 3, places=9
+        )
+
+    def test_the_force_window_draws_ghosts_as_dummies(self):
+        """ForceViewerDialog.update_structure builds its own molecule from the frame."""
+        numbers = {"O": 8, "H": 1, "*": 0}
+
+        class _Mol:
+            def __init__(self):
+                self.numbers = []
+
+            def AddAtom(self, atom):
+                self.numbers.append(atom)
+                return len(self.numbers) - 1
+
+            def AddConformer(self, conf):
+                self.conf = conf
+
+            def GetMol(self):
+                return self
+
+        chem = types.ModuleType("rdkit.Chem")
+        chem.RWMol = _Mol
+        chem.Conformer = MagicMock
+        chem.Atom = lambda number: number
+        chem.GetPeriodicTable = lambda: types.SimpleNamespace(
+            GetAtomicNumber=lambda sym: numbers[sym]
+        )
+        geometry = types.ModuleType("rdkit.Geometry")
+        geometry.Point3D = lambda *xyz: xyz
+        rdkit = types.ModuleType("rdkit")
+        rdkit.Chem, rdkit.Geometry = chem, geometry
+        utils = sys.modules[f"{FA.__package__}.utils"]
+        context = MagicMock()
+        dlg = FA.ForceViewerDialog.__new__(FA.ForceViewerDialog)
+        dlg.parser = types.SimpleNamespace(data=dict(WATER_GHOSTS))
+        dlg.parent_dlg = types.SimpleNamespace(context=context)
+        with (
+            patch.dict(
+                sys.modules,
+                {"rdkit": rdkit, "rdkit.Chem": chem, "rdkit.Geometry": geometry},
+            ),
+            patch.object(utils, "determine_bonds_without_dummies") as bonds,
+        ):
+            dlg.update_structure(WATER_GHOSTS["atoms"], WATER_GHOSTS["coords"])
+        bonds.assert_called_once()
+        drawn = context.draw_molecule_3d.call_args.args[0]
+        self.assertEqual(drawn.numbers, [8, 1, 1, 0, 0])
+
 
 if __name__ == "__main__":
     unittest.main()
