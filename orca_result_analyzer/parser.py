@@ -2,7 +2,7 @@
 
 import re
 
-from .parser_structure import _StructureParsingMixin
+from .parser_structure import _StructureParsingMixin, irc_trajectory_steps
 from .parser_electronic import _ElectronicParsingMixin
 from .parser_properties import _PropertyParsingMixin, AU_TO_DEBYE
 from .parser_spectra import (
@@ -19,6 +19,7 @@ __all__ = [
     "ParseCancelled",
     "classify_imaginary",
     "format_imaginary",
+    "irc_trajectory_steps",
 ]
 
 
@@ -73,6 +74,7 @@ class OrcaParser(
         ("parse_basic", "Reading job information"),
         ("parse_gradients", "Reading gradients"),
         ("parse_trajectory", "Reading trajectory"),
+        ("parse_irc_path", "Reading IRC path"),
         ("parse_frequencies", "Reading vibrational frequencies"),
         ("parse_thermal", "Reading thermochemistry"),
         ("parse_mo_coeffs", "Reading MO coefficients"),
@@ -108,6 +110,8 @@ class OrcaParser(
 
         Top-level keys describe the last job only; ``data["jobs"]`` summarises
         every job of the final run and ``job_data`` holds each job's full dict.
+        An IRC job's points take their geometries from ORCA's
+        ``<name>_IRC_Full_trj.xyz`` beside *filename* when it matches.
         """
         self._reset_data()
         self.filename = filename
@@ -147,6 +151,8 @@ class OrcaParser(
                 self.lines = job_lines
                 self.parse_all(progress=self._job_progress(progress, k, len(bounds)))
                 self.job_data.append(self.data)
+        for data in self.job_data:
+            self.attach_irc_trajectory(data)
         numbers = [int(self.JOB_BANNER.match(lines[i]).group(1)) for i in banners]
         numbers = numbers or [1]
         self.data["jobs"] = [
@@ -219,4 +225,5 @@ def job_summary(index, data, keywords=""):
         "imaginary_freqs": imaginary,
         "n_excited_states": len(data.get("tddft") or []),
         "n_nmr_shieldings": len(data.get("nmr_shielding") or []),
+        "n_irc_points": len(data.get("irc_path") or []),
     }

@@ -63,6 +63,12 @@ convergence-threshold graph.
 - **Optimization and scan**: energy against step or scanned coordinate, absolute or
   relative, in kJ/mol, kcal/mol, eV or Eh, with an optional log scale. Click a point
   to show that geometry; play the path and export it as a GIF.
+- **IRC path**: the points of ORCA's IRC PATH SUMMARY, from one end through the TS
+  (marked in the step label and the CSV) to the other, as a relative energy profile.
+  The output holds no geometries along the path; they are read from ORCA's
+  `<name>_IRC_Full_trj.xyz` beside it, when its frames match the summary, so the
+  path can be stepped through, played and exported as a GIF. Without that file the
+  profile is shown alone.
 - **Forces**: gradient vectors for every step, with auto scaling, and RMS/MAX gradient
   and step against ORCA's criteria. **Shift+Click** on Forces opens the convergence
   threshold graph directly.
@@ -70,8 +76,10 @@ convergence-threshold graph.
   shown as atom colors and labels in the 3D view; open-shell Mulliken, Loewdin,
   Hirshfeld and MBIS tables also list the atomic spin populations.
 - **Dipole moment** as a vector on the structure.
-- **Frequencies**: normal modes with IR intensities and Raman activities, animated with
-  displacement vectors; stick and broadened IR/Raman spectra; GIF export.
+- **Frequencies**: normal modes with IR intensities, Raman activities and Raman
+  depolarization ratios (when ORCA prints them), animated with displacement vectors;
+  stick and broadened IR/Raman spectra (the Raman stick CSV carries the
+  depolarization ratios); GIF export.
 - **Thermochemistry**: electronic energy, ZPE, enthalpy and Gibbs energy, with optional
   vibrational, rotational and translational contributions, in Eh, kcal/mol, kJ/mol or eV.
 - **TD-DFT**: excited states with simulated absorption and CD spectra.
@@ -146,18 +154,18 @@ python -m orca_result_analyzer parse job.out
 
 | Command | What it does |
 |---|---|
-| `parse FILE` | Prints a summary: program version, termination, formula, charge and multiplicity, final single-point energy (`FINAL SINGLE POINT ENERGY`: the MP2, CCSD(T) or excited-state total where the job computes one, not the SCF energy), <S**2>, HOMO/LUMO gap, dipole, steps and whether an optimisation converged, frequencies with the number of imaginary modes, Gibbs energy, excited states, NMR, charges and NBO, each only when the file has it. The last line lists the sections present. |
+| `parse FILE` | Prints a summary: program version, termination, formula, charge and multiplicity, final single-point energy (`FINAL SINGLE POINT ENERGY`: the MP2, CCSD(T) or excited-state total where the job computes one, not the SCF energy), <S**2>, HOMO/LUMO gap, dipole, steps and whether an optimisation converged, the IRC path (points, TS and end energies, and whether its geometries were read), frequencies with the number of imaginary modes, Gibbs energy, excited states, NMR, charges and NBO, each only when the file has it. The last line lists the sections present. |
 | `parse FILE --json` | Prints the parsed data the analysis windows read, as JSON. `-s NAME` (repeatable) keeps only those top-level sections; `--indent N` sets the indent. |
 | `parse FILE --job N` | Reports job N of a compound or `$new_job` run instead of the last; works with and without `--json`. |
 | `xyz FILE` | Writes the final structure as XYZ in Angstrom, with the final single-point energy in the comment line. |
-| `xyz FILE --all` | Writes a multi-frame XYZ: the points of a scan, otherwise every optimisation cycle, each with its energy in the comment line. An IRC output holds no geometries along the path; ORCA writes them to `<name>_IRC_Full_trj.xyz` itself. |
+| `xyz FILE --all` | Writes a multi-frame XYZ: the points of a scan, otherwise the points of an IRC path, otherwise every optimisation cycle, each with its energy in the comment line. An IRC output holds no geometries along the path; they are read from ORCA's `<name>_IRC_Full_trj.xyz` beside it (the name the output prints), and without that file the command says so. |
 
 **Multi-job outputs** (`$new_job`, compound jobs). The top-level keys hold
 the **last job only**; nothing is carried over from an earlier job, so after
 `Opt Freq` followed by `NMR` the top-level `thermal` and `frequencies` are
 empty. `jobs` lists every job of the run as
 `{index, keywords, scf_energy, spin_s2, optimized, thermal, n_frequencies,
-n_imaginary, n_excited_states, n_nmr_shieldings}` (a single entry for an
+n_imaginary, n_excited_states, n_nmr_shieldings, n_irc_points}` (a single entry for an
 ordinary file), and `--job N` gives one job's full data. The summary tags its
 values with `[job N]` and lists each job. In the window, a job selector
 appears under the file information for such files.

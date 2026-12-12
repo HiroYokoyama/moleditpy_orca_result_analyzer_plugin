@@ -312,6 +312,7 @@ class FreqSpectrumWindow(QWidget):
             self.spectrum.y_key = "raman"
             self.spectrum.x_unit = "Raman Shift (cm-1)"
             self.spectrum.y_unit = "Activity (Å⁴/amu)"
+            self.spectrum.stick_extra_columns = [("Depolarization", "raman_depol")]
             # Default Raman: Reversed X (standard), Normal Y
             self.chk_invert_x.setChecked(True)
             self.chk_invert_y.setChecked(False)
@@ -319,6 +320,7 @@ class FreqSpectrumWindow(QWidget):
             self.spectrum.y_key = "ir"
             self.spectrum.x_unit = "Frequency (cm-1)"
             self.spectrum.y_unit = "Intensity (km/mol)"
+            self.spectrum.stick_extra_columns = []
             # Default IR: Inverted X (High->Low) AND Inverted Y (Transmittance-style)
             self.chk_invert_x.setChecked(True)
             self.chk_invert_y.setChecked(True)
@@ -557,9 +559,17 @@ class FrequencyDialog(QDialog):
 
         # List
         self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(
-            ["Mode", "Freq (cm⁻¹)", "Unscaled (cm⁻¹)", "IR (km/mol)", "Raman (Å⁴/amu)"]
-        )
+        self.has_depol = any("raman_depol" in f for f in self.frequencies)
+        headers = [
+            "Mode",
+            "Freq (cm⁻¹)",
+            "Unscaled (cm⁻¹)",
+            "IR (km/mol)",
+            "Raman (Å⁴/amu)",
+        ]
+        if self.has_depol:
+            headers.append("Depolarization")
+        self.tree.setHeaderLabels(headers)
         self.tree.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.tree.currentItemChanged.connect(self.on_mode_selected)
         list_layout.addWidget(self.tree)
@@ -796,19 +806,21 @@ class FrequencyDialog(QDialog):
 
             raw_freq = f["freq"]  # unscaled — used to decide imaginary
             freq_val = raw_freq * a + b  # scaled — shown in the column
-            # Columns: Mode | Scaled | Unscaled | IR | Raman
-            item = QTreeWidgetItem(
-                [
-                    str(i),
-                    f"{freq_val:.2f}",
-                    f"{raw_freq:.2f}",
-                    f"{f.get('ir', 0.0):.2f}",
-                    f"{f.get('raman', 0.0):.2f}",
-                ]
-            )
+            # Columns: Mode | Scaled | Unscaled | IR | Raman [| Depolarization]
+            columns = [
+                str(i),
+                f"{freq_val:.2f}",
+                f"{raw_freq:.2f}",
+                f"{f.get('ir', 0.0):.2f}",
+                f"{f.get('raman', 0.0):.2f}",
+            ]
+            if getattr(self, "has_depol", False):
+                depol = f.get("raman_depol")
+                columns.append("" if depol is None else f"{depol:.4f}")
+            item = QTreeWidgetItem(columns)
             # Colour imaginary modes red based on the unscaled frequency
             if raw_freq < 0:
-                for col in range(5):
+                for col in range(len(columns)):
                     item.setForeground(col, _imaginary_color)
             self.tree.addTopLevelItem(item)
 

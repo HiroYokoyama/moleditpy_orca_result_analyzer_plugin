@@ -57,6 +57,7 @@ class SpectrumWidget(QWidget):
         self.invert_y = invert_y
         self.normalization_mode = "height"  # 'height' or 'area'
         self.broaden_in_energy = False  # If True, broaden in cm-1
+        self.stick_extra_columns = []  # (header, key) pairs added to the stick CSV
 
         self.x_range = None
         self.y_range = None
@@ -271,13 +272,18 @@ class SpectrumWidget(QWidget):
             x = item.get(self.x_key, 0.0)
             y = item.get(stick_key, 0.0)
             if abs(y) > 1e-12:
-                points.append((x, y))
+                points.append((x, y, item))
 
         if not points:
             return False
 
         # Sort by X
         points.sort(key=lambda p: p[0])
+        extras = [
+            (head, key)
+            for head, key in self.stick_extra_columns
+            if any(key in item for _x, _y, item in points)
+        ]
 
         try:
             with open(path, "w", newline="", encoding="utf-8") as f:
@@ -285,9 +291,11 @@ class SpectrumWidget(QWidget):
                 # Header
                 x_head = self.x_unit if self.x_unit else "X"
                 y_head = stick_unit if stick_unit else "Y"
-                writer.writerow([x_head, y_head])
-                for x, y in points:
-                    writer.writerow([x, y])
+                writer.writerow([x_head, y_head] + [head for head, _key in extras])
+                for x, y, item in points:
+                    writer.writerow(
+                        [x, y] + [item.get(key, "") for _head, key in extras]
+                    )
             return True
         except (OSError, IndexError, ValueError):
             return False
