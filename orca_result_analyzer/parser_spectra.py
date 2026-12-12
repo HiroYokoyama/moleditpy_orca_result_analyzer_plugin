@@ -808,6 +808,9 @@ class _SpectraParsingMixin:
             raman_col = self._find_intensity_column(
                 raman_start, ("activity",), default=2
             )
+            depol_col = self._find_intensity_column(
+                raman_start, ("depolarization",), default=None
+            )
 
             curr = raman_start + 5
             while curr < len(self.lines):
@@ -825,9 +828,16 @@ class _SpectraParsingMixin:
                         act = float(parts[raman_col])
                         if idx in frequencies_by_id:
                             frequencies_by_id[idx]["raman"] = act
+                            if depol_col is not None and len(parts) > depol_col:
+                                frequencies_by_id[idx]["raman_depol"] = float(
+                                    parts[depol_col]
+                                )
                     except ValueError:
                         logging.debug(
-                            "Raman row not parsed at column %d: %r", raman_col, line
+                            "Raman row not parsed at columns %d/%s: %r",
+                            raman_col,
+                            depol_col,
+                            line,
                         )
                 curr += 1
 

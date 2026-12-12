@@ -109,8 +109,10 @@ consistency checks.
 | `benzene-opt-ene_cubes/…_MO_21.cube` | 6.1.1 | MO cube (HOMO−1) | 40×40×40 grid, Bohr |
 
 `sample_outputs/feature_reference/` holds ORCA 6.1.1 runs checked value by
-value in `test_feature_reference_orca.py`: H₂O Raman, the HCN ⇌ HNC transition
-state (`hcn_ts.out.gz`) and its IRC, and triplet O₂ with Hirshfeld and MBIS.
+value in `test_feature_reference_orca.py`: H₂O Raman with depolarization ratios,
+the HCN ⇌ HNC transition state (`hcn_ts.out.gz`) and its IRC with ORCA's
+`hcn_irc_IRC_Full_trj.xyz` / `_F_` / `_B_` trajectories, and triplet O₂ with
+Hirshfeld and MBIS.
 
 See `tests/sample_outputs/NOTICE` for the licensing position on these files —
 they are ORCA output, excluded from this project's LGPL-3.0-or-later licence.

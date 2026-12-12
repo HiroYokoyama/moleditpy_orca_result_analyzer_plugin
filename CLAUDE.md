@@ -164,6 +164,14 @@ Match what `parser.py` actually produces, or tests pass against fiction:
   `atom_ghost` list and in each `nmr_shielding` entry's `ghost`.
 - Top-level keys are the last job of a `$new_job` / compound run; `jobs` holds
   per-job summaries and `parser.job_data` each job's full dict.
+- Frequency modes carry `raman_depol` only when ORCA's Raman table has a
+  Depolarization column; IR-only jobs have no such key.
+- An IRC run keeps `scan_steps` empty: its points are in `irc_path` (`step`,
+  `energy`, `de_kcal`, `max_grad`, `rms_grad`, `ts`), with `atoms`/`coords`/
+  `trj_energy` filled only when `load_from_memory` found a matching
+  `<name>_IRC_Full_trj.xyz` beside the output (`irc_trj_path`; a file that did not
+  match leaves `irc_trj_warning`). `irc_trajectory_steps` turns them into
+  trajectory-window steps of type `"irc_point"`.
 
 ## Conventions
 
