@@ -6,6 +6,11 @@ import logging
 #: ORCA's basis-function label in an MO coefficient row: "1s", "2pz", "1f+3".
 _AO_LABEL = re.compile(r"^\d+[spdfghik]")
 
+#: ORCA's shell letters and their angular momentum. I and K are read too, so
+#: the engine refuses them by name instead of the MO dialog reporting a
+#: coefficient-count mismatch.
+_SHELL_L = {letter: l_val for l_val, letter in enumerate("SPDFGHIK")}
+
 #: Spherical components (l: m values) whose sign ORCA defines inverted
 #: relative to the standard real solid harmonics the engine evaluates. The
 #: Molden analyzer applies the same table to files written by orca_2mkl.
@@ -461,7 +466,7 @@ class _ElectronicParsingMixin:
 
             # Shell definition header: "S   3" or "P   2"
             parts = line.split()
-            if len(parts) >= 2 and parts[0].upper() in ["S", "P", "D", "F", "G"]:
+            if len(parts) >= 2 and parts[0].upper() in _SHELL_L:
                 sh_type = parts[0].upper()
                 try:
                     n_prim = int(parts[1])
@@ -485,8 +490,7 @@ class _ElectronicParsingMixin:
                             coeffs.append(float(pp[2]))
                         curr += 1
 
-                    l_map = {"S": 0, "P": 1, "D": 2, "F": 3, "G": 4}
-                    l_val = l_map.get(sh_type, 0)
+                    l_val = _SHELL_L[sh_type]
 
                     if exps:
                         current_shells.append(

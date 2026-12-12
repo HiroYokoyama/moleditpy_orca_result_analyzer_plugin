@@ -304,9 +304,10 @@ class BasisSetEngine:
             8: 20922789888000,
         }  # (2n)! values
 
-        # Add F- and G-shells dynamically with proper normalization
+        # Add F-, G- and H-shells dynamically with proper normalization
         self._add_f_shell_defs()
         self._add_g_shell_defs()
+        self._add_h_shell_defs()
 
     def _get_n_cart_part(self, l, m, n):
         """Angular part of the Cartesian Gaussian normalization.
@@ -448,6 +449,82 @@ class BasisSetEngine:
 
         self.basis_definitions[4] = self._build_sph_defs(g_polys)
 
+    def _add_h_shell_defs(self):
+        """Generate H-shell (L=5) definitions, in ORCA's m order 0,+1,-1,...
+
+        Polynomials are the real solid harmonics r^5 * Y_5m written out in
+        Cartesian monomials, with the same phase as the f and g tables (no
+        Condon-Shortley factor; +m ~ cos(m phi), -m ~ sin(m phi), leading
+        term positive); _build_sph_defs supplies the normalization. Which of
+        these ORCA defines with the opposite sign is resolved in the parser
+        (ORCA_INVERTED_COMPONENTS), not here, exactly as for f and g.
+        """
+        # Written with rho^2 = x^2 + y^2 and r^2 = rho^2 + z^2 eliminated:
+        h_polys = [
+            # h0: z(63z^4 - 70z^2 r^2 + 15r^4) / 8 = z(8z^4 - 40z^2 rho^2 + 15rho^4)
+            [
+                (8.0, (0, 0, 5)),
+                (-40.0, (2, 0, 3)),
+                (-40.0, (0, 2, 3)),
+                (15.0, (4, 0, 1)),
+                (30.0, (2, 2, 1)),
+                (15.0, (0, 4, 1)),
+            ],
+            # h1: x(21z^4 - 14z^2 r^2 + r^4) = x(8z^4 - 12z^2 rho^2 + rho^4)
+            [
+                (8.0, (1, 0, 4)),
+                (-12.0, (3, 0, 2)),
+                (-12.0, (1, 2, 2)),
+                (1.0, (5, 0, 0)),
+                (2.0, (3, 2, 0)),
+                (1.0, (1, 4, 0)),
+            ],
+            # h-1: y(8z^4 - 12z^2 rho^2 + rho^4)
+            [
+                (8.0, (0, 1, 4)),
+                (-12.0, (2, 1, 2)),
+                (-12.0, (0, 3, 2)),
+                (1.0, (4, 1, 0)),
+                (2.0, (2, 3, 0)),
+                (1.0, (0, 5, 0)),
+            ],
+            # h2: (x^2 - y^2) z (3z^2 - r^2) = (x^2 - y^2)(2z^3 - rho^2 z)
+            [
+                (2.0, (2, 0, 3)),
+                (-2.0, (0, 2, 3)),
+                (-1.0, (4, 0, 1)),
+                (1.0, (0, 4, 1)),
+            ],
+            # h-2: xyz(3z^2 - r^2) = xyz(2z^2 - rho^2)
+            [(2.0, (1, 1, 3)), (-1.0, (3, 1, 1)), (-1.0, (1, 3, 1))],
+            # h3: x(x^2 - 3y^2)(9z^2 - r^2) = x(x^2 - 3y^2)(8z^2 - rho^2)
+            [
+                (8.0, (3, 0, 2)),
+                (-24.0, (1, 2, 2)),
+                (-1.0, (5, 0, 0)),
+                (2.0, (3, 2, 0)),
+                (3.0, (1, 4, 0)),
+            ],
+            # h-3: y(3x^2 - y^2)(8z^2 - rho^2)
+            [
+                (24.0, (2, 1, 2)),
+                (-8.0, (0, 3, 2)),
+                (-3.0, (4, 1, 0)),
+                (-2.0, (2, 3, 0)),
+                (1.0, (0, 5, 0)),
+            ],
+            # h4: z(x^4 - 6x^2 y^2 + y^4)
+            [(1.0, (4, 0, 1)), (-6.0, (2, 2, 1)), (1.0, (0, 4, 1))],
+            # h-4: z(4x^3 y - 4x y^3)
+            [(4.0, (3, 1, 1)), (-4.0, (1, 3, 1))],
+            # h5: x^5 - 10x^3 y^2 + 5x y^4
+            [(1.0, (5, 0, 0)), (-10.0, (3, 2, 0)), (5.0, (1, 4, 0))],
+            # h-5: 5x^4 y - 10x^2 y^3 + y^5
+            [(5.0, (4, 1, 0)), (-10.0, (2, 3, 0)), (1.0, (0, 5, 0))],
+        ]
+
+        self.basis_definitions[5] = self._build_sph_defs(h_polys)
+
     def _precompute_shells(self):
         """Prepare shell data for fast evaluation"""
         current_idx = 0
@@ -466,7 +543,7 @@ class BasisSetEngine:
                 )
                 raise UnsupportedBasisError(
                     f"This basis set contains {letter} shells, which the "
-                    "orbital renderer does not support (S through G only).\n\n"
+                    "orbital renderer does not support (S through H only).\n\n"
                     "Visualization is blocked rather than showing an orbital "
                     "that would be silently incorrect."
                 )
