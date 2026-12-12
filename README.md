@@ -67,7 +67,8 @@ convergence-threshold graph.
   and step against ORCA's criteria. **Shift+Click** on Forces opens the convergence
   threshold graph directly.
 - **Atomic charges**: Mulliken, Loewdin, Hirshfeld, Mayer, CHELPG, MBIS, RESP and NBO,
-  shown as atom colors and labels in the 3D view.
+  shown as atom colors and labels in the 3D view; open-shell Mulliken, Loewdin,
+  Hirshfeld and MBIS tables also list the atomic spin populations.
 - **Dipole moment** as a vector on the structure.
 - **Frequencies**: normal modes with IR intensities and Raman activities, animated with
   displacement vectors; stick and broadened IR/Raman spectra; GIF export.
@@ -149,7 +150,7 @@ python -m orca_result_analyzer parse job.out
 | `parse FILE --json` | Prints the parsed data the analysis windows read, as JSON. `-s NAME` (repeatable) keeps only those top-level sections; `--indent N` sets the indent. |
 | `parse FILE --job N` | Reports job N of a compound or `$new_job` run instead of the last; works with and without `--json`. |
 | `xyz FILE` | Writes the final structure as XYZ in Angstrom, with the final single-point energy in the comment line. |
-| `xyz FILE --all` | Writes a multi-frame XYZ: the points of a scan or IRC, otherwise every optimisation cycle, each with its energy in the comment line. |
+| `xyz FILE --all` | Writes a multi-frame XYZ: the points of a scan, otherwise every optimisation cycle, each with its energy in the comment line. An IRC output holds no geometries along the path; ORCA writes them to `<name>_IRC_Full_trj.xyz` itself. |
 
 **Multi-job outputs** (`$new_job`, compound jobs). The top-level keys hold
 the **last job only**; nothing is carried over from an earlier job, so after

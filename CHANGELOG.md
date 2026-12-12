@@ -8,6 +8,12 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 5.6.3 — 2026-12-12
+
+- The Atomic Charges window and its CSV export dropped the atomic spin populations of open-shell Mulliken and Loewdin analyses, all earlier versions. ORCA prints them beside the charges ("MULLIKEN ATOMIC CHARGES AND SPIN POPULATIONS"): 1.000000 on each O of triplet O2 (`o2_triplet_pop.out`, `o2-opt_orb.out`), but the Mulliken and Loewdin tables showed only Idx, Atom and Charge and the CSV read `Index,Atom,Charge`, while Hirshfeld and MBIS showed their Spin column. Both tables now have the Spin column (1.0000 per O) and the CSV `Index,Atom,Charge,Spin`; charges were and are unchanged. Re-export the Mulliken or Loewdin CSV of an open-shell job if you need its spin populations. ([#67](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/67))
+- `xyz FILE --all` was documented, in the README and in `xyz --help`, as writing "the points of a scan or IRC", 5.2.1 to 5.6.2; nothing reads ORCA's IRC path, and on a real IRC output (`hcn_irc.out`, 68 points) the command stopped with "has no optimisation, scan or IRC steps". An ORCA IRC output holds no geometries along the path, which ORCA writes to `<name>_IRC_Full_trj.xyz` itself; the help, the error and the README now say so. ([#68](https://github.com/HiroYokoyama/moleditpy_orca_result_analyzer_plugin/issues/68))
+- New reference tests against real ORCA 6.1.1 output (`tests/test_feature_reference_orca.py`): H2O frequencies 1637.77 / 3788.26 / 3882.78 cm-1 with IR 55.06 / 4.80 / 26.26 km/mol and Raman activities 6.782360 / 77.087211 / 36.701474 (window 6.78 / 77.09 / 36.70, stick CSV unrounded); the HCN/HNC transition state shows the final frequency job's single imaginary mode, -1122.05 cm-1 (not -774.06 cm-1 from the starting Hessian), in the mode list, the imaginary count, the Thermochemistry window (G = -93.23453854 Eh) and the command line; its IRC output yields only the TS point (-93.2242795914 Eh); triplet O2 gives <S**2> 2.009065 and spin 1.000000 (Mulliken, Loewdin) and 0.999999 (Hirshfeld, MBIS) per O.
+
 ## 5.6.2 — 2026-12-12
 
 Correctness release.

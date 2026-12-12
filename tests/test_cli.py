@@ -182,7 +182,7 @@ class Xyz(unittest.TestCase):
     def test_all_without_steps_is_an_error(self):
         code, out, err = _run("xyz", _sample("benzene-opt-nmr.out"), "--all")
         self.assertEqual((code, out), (1, ""))
-        self.assertIn("no optimisation, scan or IRC steps", err)
+        self.assertIn("no optimisation or scan steps", err)
 
     def test_output_file(self):
         with tempfile.TemporaryDirectory() as tmp:
