@@ -151,16 +151,18 @@ irrational constant, `sqrt(3)/2` in d(x^2-y^2), computed rather than typed.
 
 ## ORCA's sign convention
 
-ORCA's own f(+3), f(-3), g(+3), g(-3), g(+4) and g(-4) functions are the
-**negatives** of the standard real solid harmonics this engine evaluates (the
-same tables as the Gaussian, GAMESS and Molden analyzers' engines). Every other
-component, and the m = 0, +1, -1, +2, -2, ... order, agrees.
+ORCA's own `m = ±3` (for `l >= 3`) and `m = ±4` (for `l >= 4`, including `h`
+at `l = 5` and `i` at `l = 6`) functions are the **negatives** of the standard
+real solid harmonics this engine evaluates (the same tables as the Gaussian,
+GAMESS and Molden analyzers' engines). Notably, `m = ±5` and `m = ±6` are
+**not** inverted in ORCA. Every other component, and the `m = 0, +1, -1, +2,
+-2, ...` order, agrees.
 
 The engine is kept identical to its siblings; the difference is resolved once,
 when the output is read. `parse_orca_signs` (in `parser_electronic.py`)
 negates those coefficients using `ORCA_INVERTED_COMPONENTS`, the same table the
 Molden analyzer applies to files written by `orca_2mkl`, and sets
-`data["orca_sign_fix"]`. So the stored coefficients of those six components
+`data["orca_sign_fix"]`. So the stored coefficients of those inverted components
 carry the engine's sign, not the sign ORCA printed; every other coefficient is
 exactly as printed. Anything that feeds coefficients to the engine gets the
 right sign without doing anything itself.
@@ -170,7 +172,8 @@ is why this survived the shape, norm and nodal-angle checks below: they test
 each basis function on its own and cannot see a per-component sign
 convention. Measured on the def2-QZVP benzene sample, `C^T S C` deviated from
 the identity by up to 580 (0.031 among occupied orbitals) instead of 8e-6, and
-virtual orbitals changed beyond recognition (see issue #43).
+on H₂O `cc-pV6Z` (322 orbitals, with `h` and `i` shells) `max |C^T S C - I|`
+jumps from `3.2e-5` to `7.82` without the `l = 5, 6` sign conversion.
 
 ## Historical bugs
 
@@ -245,3 +248,19 @@ the printed coefficients, for every orbital of real outputs (def2-SVP for
 s/p/d, def2-QZVP for f and g). A wrong component order, sign, normalization or
 contraction in any shell breaks it by orders of magnitude, and it fails if the
 ORCA sign conversion is removed.
+
+## Reference agreement (s through i)
+
+`tests/test_mo_reference_orca.py` and `tests/test_mo_reference_orca_high_l.py`
+check analytic `C^T S C = I` across all orbitals and compare grid values
+directly against ORCA 6.1.1's `orca_plot` cubes (fixed phase, no sign flip):
+
+| Job | Basis / shells | `max \|C^T S C - I\|` | Tested cubes (0-based MO) | rel. L2 vs `orca_plot` | Cosine similarity |
+|---|---|---|---|---|---|
+| `orca_nico4` | `def2-TZVP` / `def2-QZVP` (`f`, `g` on Ni, 293 / 540 MOs) | `3.3e-6` / `3.1e-6` | 41, 42, 246, 247 / 468, 471 | `1.4e-5` – `4.5e-5` | `>= 1 - 1e-9` |
+| `orca_h2o_631gd` | `6-31G(d)` (18 MOs) | `< 2e-5` | 4, 5, 10, 15 | `< 5e-5` | `> 0.99999999` |
+| `orca_h2o_ccpv5z` | `cc-pV5Z` (`h`, `l=5`, 201 MOs) | `< 5e-5` | 4, 5, 99, 194 | `< 1.2e-4` | `> 0.99999999` |
+| `orca_h2o_ccpv6z` | `cc-pV6Z` (`h` & `i`, `l=6`, 322 MOs) | `3.2e-5` | 4, 5, 100, 181 ($h$-max), 200, 289 ($i$-max, $\sum c_i^2=0.83$) | `9.6e-5` (MO 289) | `0.9999999954` (MO 289) |
+
+Residuals match the 6-decimal rounding of ORCA's printed MO table and the
+6-decimal grid step in `orca_plot`'s cube header.
