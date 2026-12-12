@@ -14,7 +14,12 @@ _SHELL_L = {letter: l_val for l_val, letter in enumerate("SPDFGHIK")}
 #: Spherical components (l: m values) whose sign ORCA defines inverted
 #: relative to the standard real solid harmonics the engine evaluates. The
 #: Molden analyzer applies the same table to files written by orca_2mkl.
-ORCA_INVERTED_COMPONENTS = {3: (3, -3), 4: (3, -3, 4, -4)}
+ORCA_INVERTED_COMPONENTS = {
+    3: (3, -3),
+    4: (3, -3, 4, -4),
+    5: (3, -3, 4, -4),
+    6: (3, -3, 4, -4),
+}
 
 
 class _ElectronicParsingMixin:
