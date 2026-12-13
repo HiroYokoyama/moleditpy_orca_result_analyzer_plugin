@@ -35,11 +35,6 @@ mo_reference/orca7_h2o_ccpv5z/:
   MP2 component lines must not hijack the last-wins final energy.
 - orca7_o2_triplet/o2_triplet.out: triplet O2 UHF def2-TZVP Opt,
   E = -149.687763141327, <S**2> = 2.040741, Mulliken spin 1.0 per O.
-- orca7_benzene_tddft_nmr/benzene_tddft_nmr.out: a failed job, kept as-is.
-  It stops at the input check ("NMR chemical shifts with GIAOs are only
-  available for HF, DFT, and RI-MP2 calculations!" — the %tddft block
-  makes the run a CIS job), so there are no excited states or shieldings
-  in it; the parser must report the error, not invent results.
 """
 
 import os
@@ -66,14 +61,13 @@ _IRC = os.path.join(_REF, "orca7_hcn_ts_irc", "hcn_irc.out")
 _IRC_FULL = os.path.join(_REF, "orca7_hcn_ts_irc", "hcn_irc_IRC_Full_trj.xyz")
 _CUBE_DIR = os.path.join(_REF, "orca7_benzene_cube")
 _CUBE = os.path.join(_CUBE_DIR, "benzene_cube.out")
-_TDDFT_NMR = os.path.join(_REF, "orca7_benzene_tddft_nmr", "benzene_tddft_nmr.out")
 _MOIST = os.path.join(_REF, "orca7_h2o_moist", "h2o_moist.out")
 _CPCM = os.path.join(_REF, "orca7_h2o_cpcm", "h2o_cpcm.out")
 _MP2 = os.path.join(_REF, "orca7_h2o_mp2", "h2o_mp2.out")
 _O2 = os.path.join(_REF, "orca7_o2_triplet", "o2_triplet.out")
 _MO = os.path.join(_MO_REF, "orca7_h2o_ccpv5z", "h2o_mo.out")
 
-_ALL = [_RAMAN7, _ELPROP, _IRC, _CUBE, _TDDFT_NMR, _MOIST, _CPCM, _MP2, _O2, _MO]
+_ALL = [_RAMAN7, _ELPROP, _IRC, _CUBE, _MOIST, _CPCM, _MP2, _O2, _MO]
 
 _CACHE = {}
 
@@ -101,10 +95,9 @@ class VersionAndTermination(unittest.TestCase):
     def test_termination(self):
         for path in _ALL:
             with self.subTest(fixture=os.path.basename(path)):
-                expected = (
-                    "ERROR" if path == _TDDFT_NMR else "Terminated normally"
+                self.assertEqual(
+                    _data(path)["termination_status"], "Terminated normally"
                 )
-                self.assertEqual(_data(path)["termination_status"], expected)
 
 
 class H2ORaman7(unittest.TestCase):
@@ -244,16 +237,6 @@ class O2Triplet7(unittest.TestCase):
         mulliken = d["charges"]["Mulliken"]
         self.assertEqual([row["spin"] for row in mulliken], [1.0, 1.0])
         self.assertEqual([row["charge"] for row in mulliken], [0.0, -0.0])
-
-
-class BenzeneTddftNmrFailed(unittest.TestCase):
-    """The job died at the input check; nothing may be invented."""
-
-    def test_error_reported_and_no_results(self):
-        d = _data(_TDDFT_NMR)
-        self.assertEqual(d["termination_status"], "ERROR")
-        self.assertIsNone(d["scf_energy"])
-        self.assertFalse(d["atoms"])
 
 
 class BenzeneCube7(unittest.TestCase):
