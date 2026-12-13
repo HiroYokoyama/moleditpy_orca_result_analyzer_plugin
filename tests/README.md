@@ -49,7 +49,7 @@ within a commit; run `--collect-only` for the current picture.
 | Area | Files | What they cover |
 |---|---|---|
 | **Parser — units** | `test_parser.py`, `test_parser_extended.py`, `test_parser_charges.py`, `test_parser_xyz_regressions.py` | Individual `parse_*` methods against synthetic ORCA text, including the NBO fallback and FMO population blocks |
-| **Parser — real output** | `test_parser_samples.py`, `test_feature_reference_orca.py`, `test_orca7_outputs.py` | The same parsers against real ORCA 5, 6, and 7 files, plus cross-version consistency |
+| **Parser — real output** | `test_parser_samples.py`, `test_feature_reference_orca.py`, `test_feature_reference_orca7.py` | The same parsers against real ORCA 5, 6, and 7 files, plus cross-version consistency |
 | **Cube / MO engine** | `test_cube_and_mo.py`, `test_mo_engine.py`, `test_mo_overlap.py` | Cube parsing (including MO cubes with a negative atom count), basis-set evaluation |
 | **Analysis dialogs** | `test_*_dialog.py`, `test_*_analysis.py`, `test_small_dialogs.py`, `test_dialog_extras.py` | Each `QDialog` driven through `gui_harness` — construction, controls, exports, settings |
 | **Main window** | `test_gui_dialog.py`, `test_gui_interaction.py`, `test_gui_launchers.py`, `test_gui_load_file.py`, `test_about_menu.py`, `test_gui_reset_on_load.py` | Button enablement, file loading, 3D picking, drag-and-drop, analysis-window lifecycle |
@@ -115,7 +115,7 @@ the HCN ⇌ HNC transition state (`hcn_ts.out.gz`) and its IRC with ORCA's
 Hirshfeld and MBIS.
 
 It also holds ORCA 7.0.0 runs (`orca7_*/`, plus `mo_reference/orca7_h2o_ccpv5z/`)
-checked in `test_orca7_outputs.py`: H₂O Raman (`!Raman` and `%elprop Polar`),
+checked in `test_feature_reference_orca7.py`: H₂O Raman (`!Raman` and `%elprop Polar`),
 the HCN ⇌ HNC transition state and IRC, triplet O₂, benzene TD-DFT and NMR,
 MOIST/CPCM/MP2 final-energy last-wins checks, `cc-pV5Z` MO orthonormality, and
 pointwise comparison against ORCA 7.0.0 `.cube` files.
