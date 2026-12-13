@@ -83,7 +83,7 @@ ORCA_INVERTED_COMPONENTS = {
 }
 ```
 
-It negates those MO coefficients in place and sets `data["orca_sign_fix"] = True`. Without this conversion, `max |C^T S C - I|` reaches `580` on `def2-QZVP` benzene (`f`/`g`) and `7.82` on `cc-pV6Z` H₂O (`h`/`i`) instead of `~1e-5`.
+It negates those MO coefficients in place and sets `data["orca_sign_fix"] = True`. Without this conversion, `max |C^T S C - I|` reaches `580` on `def2-QZVP` benzene (`f`/`g`) and `7.82` on `cc-pV6Z` H₂O (`h`/`i`) instead of `~1e-5`. See also [PySCF #2352](https://github.com/pyscf/pyscf/issues/2352) for the same ORCA `f(±3)` sign discrepancy when comparing overlaps with libcint/PySCF.
 
 ### MO table parsing guards
 
