@@ -1,5 +1,5 @@
 """
-tests/test_orca7_outputs.py
+tests/test_feature_reference_orca7.py
 
 The ORCA 7.0.0 counterparts of the 6.1.1 feature-reference checks
 (tests/test_feature_reference_orca.py), against the real outputs in
@@ -51,8 +51,10 @@ mo_reference/orca7_h2o_ccpv5z/:
 
 import contextlib
 import csv
+import gzip
 import io
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -517,10 +519,14 @@ class BenzeneCube7(unittest.TestCase):
         cls.reader = V.CubeVisualizer.__new__(V.CubeVisualizer)
 
     def _cube(self, name):
-        path = os.path.join(_CUBE_DIR, name)
-        with open(path, encoding="utf-8") as handle:
-            header = [next(handle) for _ in range(3)]
-        meta = self.reader._parse_cube(path)
+        gz_path = os.path.join(_CUBE_DIR, name + ".gz")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, name)
+            with gzip.open(gz_path, "rb") as fin, open(path, "wb") as fout:
+                shutil.copyfileobj(fin, fout)
+            with open(path, encoding="utf-8") as handle:
+                header = [next(handle) for _ in range(3)]
+            meta = self.reader._parse_cube(path)
         volume = abs(float(np.linalg.det(np.array(meta["vectors"]))))
         return header, meta, np.asarray(meta["data"], float), volume
 
@@ -680,7 +686,14 @@ class EngineCube7(unittest.TestCase):
         reader = V.CubeVisualizer.__new__(V.CubeVisualizer)
         for name, mo in (("benzene_homo.cube", 20), ("benzene_lumo.cube", 21)):
             with self.subTest(cube=name):
-                meta = reader._parse_cube(os.path.join(_CUBE_DIR, name))
+                with tempfile.TemporaryDirectory() as tmp:
+                    cube_path = os.path.join(tmp, name)
+                    with (
+                        gzip.open(os.path.join(_CUBE_DIR, name + ".gz"), "rb") as fin,
+                        open(cube_path, "wb") as fout,
+                    ):
+                        shutil.copyfileobj(fin, fout)
+                    meta = reader._parse_cube(cube_path)
                 self.assertFalse(meta["is_angstrom"])  # ORCA writes bohr
                 # Cube data is z-fastest: index rows run x slowest, so
                 # this grid lines up point for point with meta["data"].
