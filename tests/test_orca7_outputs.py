@@ -26,10 +26,13 @@ mo_reference/orca7_h2o_ccpv5z/:
   2.2e-5, undoing them it is 35, so 7.0 kept ORCA's convention.
 - orca7_benzene_cube/: B3LYP def2-TZVP, E = -232.183250304573, with
   ORCA-written HOMO (MO 20) / LUMO (MO 21) / electron-density cubes on a
-  60^3 grid. The MO cubes integrate to |psi|^2 = 0.99999; the density
-  cube integrates to 40.42 of benzene's 42 electrons (the box truncates
-  the tails). The input printed MOs but not the basis, so the analyzer's
-  own cube engine has no shells to evaluate from this .out alone.
+  60^3 grid, and basis+MOs printed (90 shells, 222 orbitals). The MO
+  cubes integrate to |psi|^2 = 0.99999; the density cube integrates to
+  40.42 of benzene's 42 electrons (the box truncates the tails). The
+  analyzer engine evaluated on ORCA's cube grid reproduces ORCA's cube
+  values: correlation 0.99999999995 (HOMO) / 0.99999999996 (LUMO), max
+  deviation 4.4e-6 / 5.0e-6, RMS 1.1e-7, sign agreement 1.0 wherever
+  |psi| > 1e-4 -- the printed-coefficient rounding level.
 - orca7_h2o_moist / orca7_h2o_cpcm / orca7_h2o_mp2: final energies
   -76.436338476452 / -76.436627719466 / -76.313006245777; the MOIST and
   MP2 component lines must not hijack the last-wins final energy.
@@ -267,7 +270,8 @@ class BenzeneCube7(unittest.TestCase):
         d = _data(_CUBE)
         self.assertEqual(d["scf_energy"], -232.183250304573)
         self.assertEqual(len(d["atoms"]), 12)
-        self.assertTrue(d["mo_coeffs"])
+        self.assertEqual(len(d["basis_set_shells"]), 90)
+        self.assertEqual(len(d["mo_coeffs"]), 222)
 
     def test_mo_cubes_are_normalised(self):
         for name, index in (("benzene_homo.cube", 20), ("benzene_lumo.cube", 21)):
@@ -339,49 +343,90 @@ class BenzeneNmr7(unittest.TestCase):
         )
 
 
-class EngineCube7(unittest.TestCase):
-    """Analyzer-generated cube values from the 7.0 h2o_mo fixture.
+def _engine_for(path):
+    parser = load_standalone_parser().OrcaParser()
+    with open(path, encoding="utf-8") as handle:
+        parser.load_from_memory(handle.read(), path)
+    shells = [
+        {
+            "type": s["l"],
+            "center": np.array(s["origin"], float) / _orth._BOHR,
+            "exps": np.array(s["exps"], float),
+            "coeffs": np.array(s["coeffs"], float),
+            "cartesian": bool(s.get("cartesian", False)),
+        }
+        for s in parser.data["basis_set_shells"]
+    ]
+    return parser, _orth.ENGINE.BasisSetEngine(shells)
 
-    A direct pointwise comparison against an ORCA-written cube is not
-    possible yet: benzene_cube.out printed MOs but not the basis (its
-    .inp has no Print[P_Basis]), so the engine has no shells for that
-    job, and h2o_mo.out has basis+MOs but no ORCA cube. What can be
-    pinned is that engine evaluation of the 7.0 coefficients is
-    normalised on a grid: HOMO (MO 4) integrates to 0.99977 over a
-    12-bohr box at 0.2-bohr spacing. The LUMO (MO 5) reaches 0.97326;
-    cc-pV5Z virtuals are diffuse and the box truncates them.
+
+def _coeffs(parser, mo):
+    return np.array(
+        [c["coeff"] for c in parser.data["mo_coeffs"][f"{mo}_restricted"]["coeffs"]],
+        float,
+    )
+
+
+class EngineCube7(unittest.TestCase):
+    """Analyzer-generated cube values from the 7.0 fixtures.
+
+    Engine evaluation of the 7.0 h2o_mo coefficients is normalised on a
+    grid: HOMO (MO 4) integrates to 0.99977 over a 12-bohr box at
+    0.2-bohr spacing. The LUMO (MO 5) reaches 0.97326; cc-pV5Z virtuals
+    are diffuse and the box truncates them.
+
+    benzene_cube.out printed basis+MOs (Print[P_Basis] 2), so the engine
+    can be evaluated on ORCA's own cube grid and compared pointwise
+    with ORCA's cube values: HOMO correlation 0.99999999995, max
+    deviation 4.4e-6, RMS 1.11e-7; LUMO correlation 0.99999999996, max
+    deviation 5.0e-6, RMS 1.07e-7; sign agreement 1.0 at every point
+    with |psi| > 1e-4. That is the rounding of the printed coefficients
+    (and of the cube values), and it also pins the sign convention in
+    real space: a flipped f/g convention would show up here.
     """
 
     def test_engine_mo_values_are_normalised(self):
-        parser = load_standalone_parser().OrcaParser()
-        with open(_MO, encoding="utf-8") as handle:
-            parser.load_from_memory(handle.read(), _MO)
-        shells = [
-            {
-                "type": s["l"],
-                "center": np.array(s["origin"], float) / _orth._BOHR,
-                "exps": np.array(s["exps"], float),
-                "coeffs": np.array(s["coeffs"], float),
-                "cartesian": bool(s.get("cartesian", False)),
-            }
-            for s in parser.data["basis_set_shells"]
-        ]
-        engine = _orth.ENGINE.BasisSetEngine(shells)
+        parser, engine = _engine_for(_MO)
         axis = np.linspace(-6, 6, 61)
         spacing = axis[1] - axis[0]
         grid = np.array(np.meshgrid(axis, axis, axis, indexing="ij")).reshape(3, -1).T
         for mo, expected in ((4, 0.99977), (5, 0.97326)):
             with self.subTest(mo=mo):
-                coeffs = np.array(
-                    [
-                        c["coeff"]
-                        for c in parser.data["mo_coeffs"][f"{mo}_restricted"]["coeffs"]
-                    ],
-                    float,
-                )
-                values = engine.evaluate_mo_on_grid(mo, grid, coeffs)
+                values = engine.evaluate_mo_on_grid(mo, grid, _coeffs(parser, mo))
                 integral = float((values**2).sum() * spacing**3)
                 self.assertAlmostEqual(integral, expected, delta=0.001)
+
+    def test_engine_cube_matches_orca_cube(self):
+        parser, engine = _engine_for(_CUBE)
+        self.assertEqual(engine.n_basis, 222)
+        reader = V.CubeVisualizer.__new__(V.CubeVisualizer)
+        for name, mo in (("benzene_homo.cube", 20), ("benzene_lumo.cube", 21)):
+            with self.subTest(cube=name):
+                meta = reader._parse_cube(os.path.join(_CUBE_DIR, name))
+                self.assertFalse(meta["is_angstrom"])  # ORCA writes bohr
+                # Cube data is z-fastest: index rows run x slowest, so
+                # this grid lines up point for point with meta["data"].
+                indices = np.indices(meta["dims"]).reshape(3, -1).T
+                grid = np.asarray(meta["origin"], float) + indices @ np.array(
+                    meta["vectors"], float
+                )
+                values = engine.evaluate_mo_on_grid(mo, grid, _coeffs(parser, mo))
+                reference = np.asarray(meta["data"], float)
+                deviation = values - reference
+                correlation = float(np.corrcoef(values, reference)[0, 1])
+                significant = np.abs(reference) > 1e-4
+                sign_agreement = float(
+                    np.mean(
+                        np.sign(values[significant])
+                        == np.sign(reference[significant])
+                    )
+                )
+                # Measured: correlation 0.99999999995 / 0.99999999996,
+                # max deviation 4.4e-6 / 5.0e-6, RMS 1.11e-7 / 1.07e-7.
+                self.assertGreater(correlation, 0.999999999)
+                self.assertEqual(sign_agreement, 1.0)
+                self.assertLess(float(np.abs(deviation).max()), 1e-5)
+                self.assertLess(float(np.sqrt(np.mean(deviation**2))), 2e-7)
 
 
 if __name__ == "__main__":
