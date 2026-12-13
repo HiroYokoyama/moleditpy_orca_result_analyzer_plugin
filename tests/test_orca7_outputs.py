@@ -35,6 +35,13 @@ mo_reference/orca7_h2o_ccpv5z/:
   MP2 component lines must not hijack the last-wins final energy.
 - orca7_o2_triplet/o2_triplet.out: triplet O2 UHF def2-TZVP Opt,
   E = -149.687763141327, <S**2> = 2.040741, Mulliken spin 1.0 per O.
+- orca7_benzene_tddft/benzene_tddft.out: B3LYP def2-TZVP TDDFT, 5 singlet
+  roots from 5.425256 eV (228.5 nm); FINAL SINGLE POINT ENERGY is the
+  first excited state's total (-231.983875803959), as in 6.1 outputs.
+- orca7_benzene_nmr/benzene_nmr.out: GIAO shieldings, C 49.063-49.174 ppm,
+  H 24.245-24.255 ppm, E = -232.183250304573.
+  (TDDFT and NMR are separate jobs: combined, the CIS job type rejects
+  GIAO NMR at input check.)
 """
 
 import os
@@ -66,8 +73,10 @@ _CPCM = os.path.join(_REF, "orca7_h2o_cpcm", "h2o_cpcm.out")
 _MP2 = os.path.join(_REF, "orca7_h2o_mp2", "h2o_mp2.out")
 _O2 = os.path.join(_REF, "orca7_o2_triplet", "o2_triplet.out")
 _MO = os.path.join(_MO_REF, "orca7_h2o_ccpv5z", "h2o_mo.out")
+_TDDFT = os.path.join(_REF, "orca7_benzene_tddft", "benzene_tddft.out")
+_NMR = os.path.join(_REF, "orca7_benzene_nmr", "benzene_nmr.out")
 
-_ALL = [_RAMAN7, _ELPROP, _IRC, _CUBE, _MOIST, _CPCM, _MP2, _O2, _MO]
+_ALL = [_RAMAN7, _ELPROP, _IRC, _CUBE, _MOIST, _CPCM, _MP2, _O2, _MO, _TDDFT, _NMR]
 
 _CACHE = {}
 
@@ -281,6 +290,98 @@ class BenzeneCube7(unittest.TestCase):
         # 42 electrons, but the 60^3 box truncates the density tails:
         # 40.42 measured. Pin the measured value, not the electron count.
         self.assertAlmostEqual(float(data.sum() * volume), 40.42, delta=0.05)
+
+
+class BenzeneTddft7(unittest.TestCase):
+    def test_excited_states(self):
+        d = _data(_TDDFT)
+        # FINAL SINGLE POINT ENERGY after TDDFT is the first excited
+        # state's total energy, ground (-232.183250304573) + 0.199375 au.
+        self.assertEqual(d["scf_energy"], -231.983875803959)
+        states = d["tddft"]
+        self.assertEqual([s["state"] for s in states], [1, 2, 3, 4, 5])
+        self.assertEqual(
+            [(s["energy_ev"], s["energy_nm"]) for s in states],
+            [
+                (5.425256, 228.5),
+                (6.304153, 196.7),
+                (7.26112, 170.8),
+                (7.267695, 170.6),
+                (7.635379, 162.4),
+            ],
+        )
+        self.assertEqual(states[0]["osc"], 1.69e-07)
+        self.assertTrue(all(s["mult"] == 1 for s in states))
+
+
+class BenzeneNmr7(unittest.TestCase):
+    def test_shieldings(self):
+        d = _data(_NMR)
+        self.assertEqual(d["scf_energy"], -232.183250304573)
+        rows = d["nmr_shielding"]
+        self.assertEqual(len(rows), 12)
+        self.assertEqual(
+            [(r["atom_idx"], r["atom_sym"], r["shielding"]) for r in rows],
+            [
+                (0, "C", 49.174),
+                (1, "C", 49.063),
+                (2, "C", 49.063),
+                (3, "C", 49.174),
+                (4, "C", 49.063),
+                (5, "C", 49.063),
+                (6, "H", 24.255),
+                (7, "H", 24.245),
+                (8, "H", 24.245),
+                (9, "H", 24.255),
+                (10, "H", 24.245),
+                (11, "H", 24.245),
+            ],
+        )
+
+
+class EngineCube7(unittest.TestCase):
+    """Analyzer-generated cube values from the 7.0 h2o_mo fixture.
+
+    A direct pointwise comparison against an ORCA-written cube is not
+    possible yet: benzene_cube.out printed MOs but not the basis (its
+    .inp has no Print[P_Basis]), so the engine has no shells for that
+    job, and h2o_mo.out has basis+MOs but no ORCA cube. What can be
+    pinned is that engine evaluation of the 7.0 coefficients is
+    normalised on a grid: HOMO (MO 4) integrates to 0.99977 over a
+    12-bohr box at 0.2-bohr spacing. The LUMO (MO 5) reaches 0.97326;
+    cc-pV5Z virtuals are diffuse and the box truncates them.
+    """
+
+    def test_engine_mo_values_are_normalised(self):
+        parser = load_standalone_parser().OrcaParser()
+        with open(_MO, encoding="utf-8") as handle:
+            parser.load_from_memory(handle.read(), _MO)
+        shells = [
+            {
+                "type": s["l"],
+                "center": np.array(s["origin"], float) / _orth._BOHR,
+                "exps": np.array(s["exps"], float),
+                "coeffs": np.array(s["coeffs"], float),
+                "cartesian": bool(s.get("cartesian", False)),
+            }
+            for s in parser.data["basis_set_shells"]
+        ]
+        engine = _orth.ENGINE.BasisSetEngine(shells)
+        axis = np.linspace(-6, 6, 61)
+        spacing = axis[1] - axis[0]
+        grid = np.array(np.meshgrid(axis, axis, axis, indexing="ij")).reshape(3, -1).T
+        for mo, expected in ((4, 0.99977), (5, 0.97326)):
+            with self.subTest(mo=mo):
+                coeffs = np.array(
+                    [
+                        c["coeff"]
+                        for c in parser.data["mo_coeffs"][f"{mo}_restricted"]["coeffs"]
+                    ],
+                    float,
+                )
+                values = engine.evaluate_mo_on_grid(mo, grid, coeffs)
+                integral = float((values**2).sum() * spacing**3)
+                self.assertAlmostEqual(integral, expected, delta=0.001)
 
 
 if __name__ == "__main__":
