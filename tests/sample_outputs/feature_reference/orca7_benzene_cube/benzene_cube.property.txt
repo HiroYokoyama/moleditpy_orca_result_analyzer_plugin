@@ -276,27 +276,27 @@ $End
 $SCF_Timings
    &GeometryIndex 1
    &NSCFIterations [&Type "Integer"] 11 "Number of SCF iterations"
-   &TOTAL [&Type "Double"]       1.1896993000000000e+01
-   &PREP [&Type "Double"]       8.6168999999999996e-02
-   &FOCK [&Type "Double"]       1.1772150999999997e+01
-   &DENS [&Type "Double"]       1.2250999999997791e-02
-   &ETOT [&Type "Double"]       6.3160000000006544e-03
-   &POP [&Type "Double"]       7.1630000000002525e-03
-   &TRAFO [&Type "Double"]       1.4429000000000913e-02
-   &DIIS [&Type "Double"]       5.3009999999999780e-02
-   &SOSCF [&Type "Double"]       3.3897999999998873e-02
-   &XC [&Type "Double"]       1.7011749999999977e+00
-   &FOCKSTART [&Type "Double"]       1.9810000000005379e-03
-   &INT_PREP [&Type "Double"]       5.0000000013650236e-06
-   &INT_BF [&Type "Double"]       2.5133999999998946e-01
-   &INT_DENS [&Type "Double"]       2.1991099999997754e-01
-   &INT_DENSIO [&Type "Double"]       1.4230519308000006e+04
-   &INT_FUNC [&Type "Double"]       3.2468999999974324e-02
-   &INT_POT [&Type "Double"]       4.1599900000002932e-01
-   &INT_POTIO [&Type "Double"]       5.2449999999892860e-03
-   &INT_SUM [&Type "Double"]       2.1200000000076713e-04
-   &SPLITRIJ [&Type "Double"]       8.6381199999999858e-01
-   &COSX [&Type "Double"]       9.1639949999999999e+00
+   &TOTAL [&Type "Double"]       1.4138282999999999e+01
+   &PREP [&Type "Double"]       7.2557000000000094e-02
+   &FOCK [&Type "Double"]       1.2603525000000001e+01
+   &DENS [&Type "Double"]       1.2888049999999973e+00
+   &ETOT [&Type "Double"]       1.0540000000000216e-02
+   &POP [&Type "Double"]       9.4820000000002125e-03
+   &TRAFO [&Type "Double"]       2.0856000000000208e-02
+   &DIIS [&Type "Double"]       1.5026500000000009e-01
+   &SOSCF [&Type "Double"]       5.6172000000000999e-02
+   &XC [&Type "Double"]       1.8522779999999996e+00
+   &FOCKSTART [&Type "Double"]       2.5100000000007894e-03
+   &INT_PREP [&Type "Double"]       3.9999999994488888e-06
+   &INT_BF [&Type "Double"]       4.1778299999998025e-01
+   &INT_DENS [&Type "Double"]       3.7468100000002380e-01
+   &INT_DENSIO [&Type "Double"]       1.7720753860000015e+04
+   &INT_FUNC [&Type "Double"]       5.3328000000035791e-02
+   &INT_POT [&Type "Double"]       7.8654600000001706e-01
+   &INT_POTIO [&Type "Double"]       8.4609999999658569e-03
+   &INT_SUM [&Type "Double"]       2.0499999999823437e-04
+   &SPLITRIJ [&Type "Double"]       8.9603899999999870e-01
+   &COSX [&Type "Double"]       9.6699809999999982e+00
 $End
 $Single_Point_Data
    &GeometryIndex 1
@@ -345,9 +345,9 @@ $SCF_Dipole_Moment
 $End
 $Calculation_Timings
    &GeometryIndex 1
-   &GTOINT [&Type "Double"]       9.2310800000000004e-01
-   &SCF [&Type "Double"]       1.2815537000000001e+01
-   &PLOT [&Type "Double"]       3.5198300000000007e+00
-   &PROP [&Type "Double"]       3.4506899999999874e-01
-   &SUM [&Type "Double"]       1.7603544000000003e+01
+   &GTOINT [&Type "Double"]       1.0657289999999999e+00
+   &SCF [&Type "Double"]       1.5449617000000000e+01
+   &PLOT [&Type "Double"]       3.5173190000000005e+00
+   &PROP [&Type "Double"]       3.4933200000000042e-01
+   &SUM [&Type "Double"]       2.0381997000000002e+01
 $End

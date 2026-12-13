@@ -182,9 +182,9 @@ interface, adapt or use parts of their codes:
 
 
   ***********************************
-  * Starting time: Sun Dec 13 14:45:04 2026
+  * Starting time: Sun Dec 13 15:21:00 2026
   * Host name:     DESKTOP-DC1WS01
-  * Process ID:    1110098
+  * Process ID:    1128267
   * Working dir.:  /mnt/work-disk/work/orca7-samples/benzene_cube.res
   ***********************************
 
@@ -216,7 +216,7 @@ NAME = benzene_cube.inp
 |  2> ! B3LYP def2-TZVP TightSCF
 |  3> %pal nprocs 4 end
 |  4> %maxcore 2000
-|  5> %output Print[P_MOs] 1 end
+|  5> %output Print[P_MOs] 1 Print[P_Basis] 2 end
 |  6> %plots
 |  7>   Format Gaussian_Cube
 |  8>   dim1 60
@@ -332,6 +332,60 @@ Atom   8H    basis set group =>   2
 Atom   9H    basis set group =>   2
 Atom  10H    basis set group =>   2
 Atom  11H    basis set group =>   2
+
+-------------------------
+BASIS SET IN INPUT FORMAT
+-------------------------
+
+ # Basis set for element : H 
+ NewGTO H 
+ S 3 
+   1      34.0613410000      0.0254393072
+   2       5.1235746000      0.1900859489
+   3       1.1646626000      0.8524411301
+ S 1 
+   1       0.3272304100      1.0000000000
+ S 1 
+   1       0.1030724100      1.0000000000
+ P 1 
+   1       0.8000000000      1.0000000000
+  end;
+
+ # Basis set for element : C 
+ NewGTO C 
+ S 6 
+   1   13575.3496820000      0.0006064549
+   2    2035.2333680000      0.0046979088
+   3     463.2256235900      0.0243324776
+   4     131.2001959800      0.0973999683
+   5      42.8530158910      0.3019558425
+   6      15.5841857660      0.6623360915
+ S 2 
+   1       6.2067138508      0.6559530854
+   2       2.5764896527      0.3758563329
+ S 1 
+   1       0.5769633942      1.0000000000
+ S 1 
+   1       0.2297283136      1.0000000000
+ S 1 
+   1       0.0951644400      1.0000000000
+ P 4 
+   1      34.6972322440      0.0113272200
+   2       7.9582622826      0.0761696592
+   3       2.3780826883      0.3019225220
+   4       0.8143320818      0.7278502735
+ P 1 
+   1       0.2888754725      1.0000000000
+ P 1 
+   1       0.1005682367      1.0000000000
+ D 1 
+   1       1.0970000000      1.0000000000
+ D 1 
+   1       0.3180000000      1.0000000000
+ F 1 
+   1       0.7610000000      1.0000000000
+  end;
+
 ---------------------------------
 AUXILIARY/J BASIS SET INFORMATION
 ---------------------------------
@@ -352,6 +406,71 @@ Atom   8H    basis set group =>   2
 Atom   9H    basis set group =>   2
 Atom  10H    basis set group =>   2
 Atom  11H    basis set group =>   2
+
+-------------------------------------
+AUXILIARY/J BASIS SET IN INPUT FORMAT
+-------------------------------------
+
+ # Auxiliary/J basis set for element : H 
+ NewAuxJGTO H 
+ S 3 
+   1      15.6752927000      0.1007184237
+   2       3.6063578000      0.3404257499
+   3       1.2080016000      0.6491996172
+ S 1 
+   1       0.4726794000      1.0000000000
+ S 1 
+   1       0.2018100000      1.0000000000
+ P 2 
+   1       2.0281365000      0.5596620919
+   2       0.5358730000      0.5596620919
+ D 1 
+   1       2.2165124000      1.0000000000
+  end;
+
+ # Auxiliary/J basis set for element : C 
+ NewAuxJGTO C 
+ S 7 
+   1    1861.0916331000      0.0134602335
+   2     642.9939764000      0.0299160374
+   3     235.1105725000      0.1008649584
+   4      90.7028894000      0.2370970548
+   5      36.7794552000      0.3924037254
+   6      15.6046273000      0.3195862154
+   7       6.8907294000      0.0530104441
+ S 1 
+   1       3.1478850000     -1.0000000000
+ S 1 
+   1       1.4777287000      1.0000000000
+ S 1 
+   1       0.7076466000      1.0000000000
+ S 1 
+   1       0.3430122000      1.0000000000
+ S 1 
+   1       0.1669453000      1.0000000000
+ P 2 
+   1      13.5472892000     -0.6769313712
+   2       5.4669419000     -0.3779500978
+ P 1 
+   1       2.1751721000      1.0000000000
+ P 1 
+   1       0.8582194000      1.0000000000
+ P 1 
+   1       0.3376720000      1.0000000000
+ D 2 
+   1       5.9287253000     -0.3533329857
+   2       1.9809209000     -0.7456525731
+ D 1 
+   1       0.8055417000     -1.0000000000
+ D 1 
+   1       0.3531244000     -1.0000000000
+ F 2 
+   1       1.6755626000      0.6311076882
+   2       0.5997536000      0.4968166032
+ G 1 
+   1       1.0024600000     -1.0000000000
+  end;
+
 
 
            ************************************************************
@@ -436,11 +555,11 @@ Calculating Nuclear repulsion               ... done (  0.0 sec) ENN=    203.458
 
 Diagonalization of the overlap matrix:
 Smallest eigenvalue                        ... 1.035e-05
-Time for diagonalization                   ...    0.004 sec
+Time for diagonalization                   ...    0.003 sec
 Threshold for overlap eigenvalues          ... 1.000e-07
 Number of eigenvalues below threshold      ... 0
-Time for construction of square roots      ...    0.004 sec
-Total time needed                          ...    0.010 sec
+Time for construction of square roots      ...    0.001 sec
+Total time needed                          ...    0.005 sec
 
 -------------------
 DFT GRID GENERATION
@@ -521,10 +640,10 @@ Total number of batches                      ...      272
 Average number of points per batch           ...      125
 Average number of grid points per atom       ...     2837
 UseSFitting                                  ... on
-Grids setup in   0.5 sec
+Grids setup in   0.4 sec
 Initializing property integral containers    ... done (  0.0 sec)
 
-SHARK setup successfully completed in   0.6 seconds
+SHARK setup successfully completed in   0.5 seconds
 
 Maximum memory used throughout the entire STARTUP-calculation: 19.9 MB
 
@@ -658,10 +777,10 @@ Diagonalizing the Hamiltonian                      ... done (   0.0 sec)
 Back transforming the eigenvectors                 ... done (   0.0 sec)
 Now organizing SCF variables                       ... done (   0.0 sec)
                       ------------------
-                      INITIAL GUESS DONE (   0.1 sec)
+                      INITIAL GUESS DONE (   0.6 sec)
                       ------------------
              **** ENERGY FILE WAS UPDATED (benzene_cube.en.tmp) ****
-Finished Guess after   0.2 sec
+Finished Guess after   0.7 sec
 Maximum memory used throughout the entire GUESS-calculation: 9.6 MB
 
 
@@ -679,23 +798,23 @@ Maximum memory used throughout the entire GUESS-calculation: 9.6 MB
 Iteration    Energy (Eh)           Delta-E    RMSDP     MaxDP     DIISErr   Damp  Time(sec)
 -------------------------------------------------------------------------------------------
                ***  Starting incremental Fock matrix formation  ***
-    1    -232.0171085706177507     0.00e+00  3.34e-03  2.88e-02  1.51e-01  0.700   1.2
-    2    -232.0923533072943599    -7.52e-02  2.38e-03  1.80e-02  7.94e-02  0.700   0.7
+    1    -232.0171085706177507     0.00e+00  3.34e-03  2.88e-02  1.51e-01  0.700   1.3
+    2    -232.0923533072943599    -7.52e-02  2.38e-03  1.80e-02  7.94e-02  0.700   0.8
                                ***Turning on AO-DIIS***
-    3    -232.1244758825119163    -3.21e-02  1.02e-03  7.40e-03  3.20e-02  0.700   0.7
-    4    -232.1430412754416182    -1.86e-02  1.68e-03  1.32e-02  1.75e-02  0.000   0.7
-    5    -232.1830875267595218    -4.00e-02  3.04e-04  2.76e-03  4.85e-03  0.000   0.7
+    3    -232.1244758825119163    -3.21e-02  1.02e-03  7.40e-03  3.20e-02  0.700   0.8
+    4    -232.1430412754416182    -1.86e-02  1.68e-03  1.32e-02  1.75e-02  0.000   1.9
+    5    -232.1830875267595218    -4.00e-02  3.04e-04  2.76e-03  4.85e-03  0.000   0.8
                               *** Initializing SOSCF ***
 ---------------------------------------S-O-S-C-F--------------------------------------
 Iteration    Energy (Eh)           Delta-E    RMSDP     MaxDP     MaxGrad    Time(sec)
 --------------------------------------------------------------------------------------
-    6    -232.1832996467512942    -2.12e-04  1.44e-04  1.32e-03  7.67e-04     0.6
+    6    -232.1832996467512942    -2.12e-04  1.44e-04  1.32e-03  7.67e-04     0.7
                *** Restarting incremental Fock matrix formation ***
-    7    -232.1832727107645553     2.69e-05  1.37e-04  8.57e-04  1.47e-04     1.2
+    7    -232.1832727107645553     2.69e-05  1.37e-04  8.57e-04  1.47e-04     1.3
     8    -232.1832732583103791    -5.48e-07  2.71e-05  1.77e-04  5.72e-05     1.0
-    9    -232.1832733276347938    -6.93e-08  1.31e-05  8.69e-05  3.64e-05     0.9
+    9    -232.1832733276347938    -6.93e-08  1.31e-05  8.69e-05  3.64e-05     1.0
    10    -232.1832733476498163    -2.00e-08  1.40e-06  1.03e-05  1.20e-05     0.9
-   11    -232.1832733490479939    -1.40e-09  8.31e-07  7.43e-06  2.69e-06     0.8
+   11    -232.1832733490479939    -1.40e-09  8.31e-07  7.43e-06  2.69e-06     0.9
                  **** Energy Check signals convergence ****
 
                *****************************************************
@@ -703,7 +822,7 @@ Iteration    Energy (Eh)           Delta-E    RMSDP     MaxDP     MaxGrad    Tim
                *           SCF CONVERGED AFTER  11 CYCLES          *
                *****************************************************
 
-Recomputing exchange energy using gridx3       ... done (    1.954 sec)
+Recomputing exchange energy using gridx3       ... done (    2.066 sec)
 Old exchange energy                            :     -6.647945570 Eh
 New exchange energy                            :     -6.647922523 Eh
 Exchange energy change after final integration :      0.000023046 Eh
@@ -9503,31 +9622,31 @@ B(  4-C ,  5-C ) :   1.4139 B(  4-C , 10-H ) :   0.9663 B(  5-C , 11-H ) :   0.9
 TIMINGS
 -------
 
-Total SCF time: 0 days 0 hours 0 min 11 sec 
+Total SCF time: 0 days 0 hours 0 min 14 sec 
 
-Total time                  ....      11.990 sec
-Sum of individual times     ....      11.985 sec  (100.0%)
+Total time                  ....      14.220 sec
+Sum of individual times     ....      14.212 sec  ( 99.9%)
 
-SCF preparation             ....       0.086 sec  (  0.7%)
-Fock matrix formation       ....      11.772 sec  ( 98.2%)
-  Startup                   ....       0.002 sec  (  0.0% of F)
-  Split-RI-J                ....       0.864 sec  (  7.3% of F)
-  Chain of spheres X        ....       9.164 sec  ( 77.8% of F)
-  XC integration            ....       1.701 sec  ( 14.5% of F)
+SCF preparation             ....       0.073 sec  (  0.5%)
+Fock matrix formation       ....      12.604 sec  ( 88.6%)
+  Startup                   ....       0.003 sec  (  0.0% of F)
+  Split-RI-J                ....       0.896 sec  (  7.1% of F)
+  Chain of spheres X        ....       9.670 sec  ( 76.7% of F)
+  XC integration            ....       1.852 sec  ( 14.7% of F)
     XC Preparation          ....       0.000 sec  (  0.0% of XC)
-    Basis function eval.    ....       0.251 sec  ( 14.8% of XC)
-    Density eval.           ....       0.220 sec  ( 12.9% of XC)
-    XC-Functional eval.     ....       0.032 sec  (  1.9% of XC)
-    XC-Potential eval.      ....       0.416 sec  ( 24.5% of XC)
+    Basis function eval.    ....       0.418 sec  ( 22.6% of XC)
+    Density eval.           ....       0.375 sec  ( 20.2% of XC)
+    XC-Functional eval.     ....       0.053 sec  (  2.9% of XC)
+    XC-Potential eval.      ....       0.787 sec  ( 42.5% of XC)
 Diagonalization             ....       0.000 sec  (  0.0%)
-Density matrix formation    ....       0.012 sec  (  0.1%)
-Total Energy calculation    ....       0.006 sec  (  0.1%)
-Population analysis         ....       0.007 sec  (  0.1%)
-Orbital Transformation      ....       0.014 sec  (  0.1%)
+Density matrix formation    ....       1.289 sec  (  9.1%)
+Total Energy calculation    ....       0.011 sec  (  0.1%)
+Population analysis         ....       0.009 sec  (  0.1%)
+Orbital Transformation      ....       0.021 sec  (  0.1%)
 Orbital Orthonormalization  ....       0.000 sec  (  0.0%)
-DIIS solution               ....       0.053 sec  (  0.4%)
-SOSCF solution              ....       0.034 sec  (  0.3%)
-Finished LeanSCF after  12.0 sec
+DIIS solution               ....       0.150 sec  (  1.1%)
+SOSCF solution              ....       0.056 sec  (  0.4%)
+Finished LeanSCF after  14.2 sec
 
 Maximum memory used throughout the entire LEANSCF-calculation: 19.1 MB
 
@@ -9797,10 +9916,10 @@ List of optional additional citations
 
 Timings for individual modules:
 
-Sum of individual times          ...       17.604 sec (=   0.293 min)
-Startup calculation              ...        0.923 sec (=   0.015 min)   5.2 %
-SCF iterations                   ...       12.816 sec (=   0.214 min)  72.8 %
-Property calculations            ...        0.345 sec (=   0.006 min)   2.0 %
-Orbital/Density plot generation  ...        3.520 sec (=   0.059 min)  20.0 %
+Sum of individual times          ...       20.382 sec (=   0.340 min)
+Startup calculation              ...        1.066 sec (=   0.018 min)   5.2 %
+SCF iterations                   ...       15.450 sec (=   0.257 min)  75.8 %
+Property calculations            ...        0.349 sec (=   0.006 min)   1.7 %
+Orbital/Density plot generation  ...        3.517 sec (=   0.059 min)  17.3 %
                              ****ORCA TERMINATED NORMALLY****
-TOTAL RUN TIME: 0 days 0 hours 0 minutes 17 seconds 999 msec
+TOTAL RUN TIME: 0 days 0 hours 0 minutes 20 seconds 810 msec
