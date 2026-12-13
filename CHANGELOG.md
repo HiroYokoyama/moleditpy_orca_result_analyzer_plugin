@@ -8,6 +8,12 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 6.0.0 — 2026-12-13
+
+Verified correctness milestone release. Code and behaviour are identical to `5.8.1` (no new breaking changes); the major version marks the completion of the full correctness audit and `s`–`i` (`cc-pV6Z`) reference verification across the `5.5.0`–`5.8.1` series.
+
+Users upgrading from `5.x` versions earlier than `5.6.3` should review the **Wrong results** entries below (especially ORCA `f`/`g`/`h`/`i` `m = ±3, ±4` sign conversion, extra coefficients in short last MO blocks, ORCA 6 SCF trace iterations, NMR `J` coupling signs, nm UV-Vis/CD spectrum clipping, open-shell NBO charges, and Mulliken/Loewdin spin populations) and regenerate affected MO cubes, figures, or exports.
+
 ## 5.8.1 — 2026-12-12
 
 - Corrected the comment on ORCA's shell-letter table in `parser_electronic.py`: it still said I shells are refused by the engine, which has rendered them since 5.8.0; only K (`l = 7`) and beyond are refused. Comment-only change, no behaviour change.
