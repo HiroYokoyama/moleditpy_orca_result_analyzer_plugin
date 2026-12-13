@@ -194,7 +194,7 @@ Ensure the `orca_result_analyzer` folder is placed in your MoleditPy plugins dir
 
 ## Requirements
 - **MoleditPy**: Version 5.0.0 or higher, below 6.0.0.
-- **ORCA Output**: Reads `.out` files. Basis set info (`Print[P_Basis] 2`) is required for MO Cube generation.
+- **ORCA Output**: Supports ORCA 5, 6, and 7 `.out` files (verified against ORCA 5.0.4, 6.1.1, and 7.0.0; ORCA 4-style IR/TD-DFT layouts are also handled). Basis set info (`Print[P_Basis] 2`) is required for MO Cube generation.
 - **Dependencies**: `rdkit`, `matplotlib`, `Pillow` (PIL), and `pyvista` (for 3D vectors). `nmrsim` is optional (for J-coupling simulation). 
 
 ## Development
