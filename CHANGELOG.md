@@ -8,6 +8,10 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 6.0.1 — 2026-12-13
+
+- Verified compatibility with **ORCA 7.0.0** across real outputs (`tests/test_orca7_outputs.py`: `!Raman` with polarizability-derivative columns and `%elprop Polar`, HCN/HNC TS & IRC with `_IRC_Full_trj.xyz`, triplet O₂ spin populations, benzene TD-DFT and NMR, MOIST/CPCM/MP2 final-energy last-wins, `cc-pV5Z` `C^T S C = I`, and pointwise `60³` cube comparison) and documented ORCA 5/6/7 support in `README.md`, `tests/README.md`, and `docs/MO_CALCULATION.md`. No runtime code changes from `6.0.0`.
+
 ## 6.0.0 — 2026-12-13
 
 Verified correctness milestone release. Code and behaviour are identical to `5.8.1` (no new breaking changes); the major version marks the completion of the full correctness audit and `s`–`i` (`cc-pV6Z`) reference verification across the `5.5.0`–`5.8.1` series.
