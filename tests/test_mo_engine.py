@@ -75,6 +75,10 @@ def _load_mo_engine():
         mod.__package__ = "orca_result_analyzer"
         sys.modules["mo_engine_standalone"] = mod
         spec.loader.exec_module(mod)
+        # Mirror mo_analysis: the vendored engine is byte-identical across
+        # the analyzers and carries a generic default name; this repo
+        # assigns its own after import.
+        mod.ANALYZER_NAME = "ORCA Result Analyzer"
         return mod
     finally:
         for k, v in saved.items():
