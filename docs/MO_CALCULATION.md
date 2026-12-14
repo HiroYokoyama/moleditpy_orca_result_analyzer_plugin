@@ -16,12 +16,12 @@ psi_i(r) = sum_mu  C[mu][i] * phi_mu(r)
 
 ### Supported shell types (`S` through `I`)
 
-ORCA uses pure spherical harmonics for all `l >= 2`. `_precompute_shells` folds contraction coefficients, primitive normalizations, and angular weights into one coefficient array per component:
+ORCA uses pure spherical harmonics for all `l >= 2`. `_precompute_shells` folds contraction coefficients, primitive normalizations, and angular weights into one coefficient array per component. `mo_engine.py` is the canonical engine shared by the MoleditPy analyzers (ORCA / Gaussian / GAMESS Result Analyzer, Molden Analyzer), identical apart from `ANALYZER_NAME`; it evaluates components in canonical order, so ORCA-specific conventions are adapted at the feed boundary: shells are passed with `"cartesian": False` (`MODialog.get_engine`), each p block is permuted from ORCA's `pz, px, py` print order to canonical `px, py, pz` by `[1, 2, 0]` (`mo_analysis.canonical_mo_coeffs`), and the sign convention below is converted on parse. The engine's Cartesian d–i path is for the other programs; ORCA shells never set it.
 
 | `type` | Shell | Count | Order |
 |---|---|---|---|
 | 0 | S | 1 | — |
-| 1 | P | 3 | `pz, px, py` |
+| 1 | P | 3 | `px, py, pz` (canonical; ORCA prints `pz, px, py`) |
 | 2 | D (spherical) | 5 | `m = 0, +1, −1, +2, −2` |
 | 3 | F (spherical) | 7 | `m = 0, +1, −1, +2, −2, +3, −3` |
 | 4 | G (spherical) | 9 | `m = 0, +1, −1, …, +4, −4` |

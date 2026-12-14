@@ -8,6 +8,10 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 6.0.2 — 2026-12-15
+
+- The MO evaluation engine (`orca_result_analyzer/mo_engine.py`) is now the canonical engine shared by the MoleditPy analyzers (ORCA / Gaussian / GAMESS Result Analyzer, Molden Analyzer), replacing this plugin's drifted copy; the copies differ only in `ANALYZER_NAME` (`"ORCA Result Analyzer"` here, stamped into cube comment lines — the first line now reads `ORCA Result Analyzer Cube File:` where it used to read `ORCA Analyzer Cube File:`; the version/grid/margin stamp on the second line is unchanged, so cached cubes still read back). The shared engine evaluates p shells in canonical `px, py, pz` order where this plugin's copy used ORCA's print order `pz, px, py`, so the MO dialog now permutes each p block of the coefficient vector by `[1, 2, 0]` (`mo_analysis.canonical_mo_coeffs`) and passes every shell as spherical (`"cartesian": False`); ORCA's `f`/`g`/`h`/`i` sign conversion stays in the parser, as before. The engine also gains the other analyzers' Cartesian d–i path, which ORCA shells never select. No orbital changes: grid values computed through the dialog on the benzene def2-SVP/def2-QZVP and H₂O cc-pV5Z/cc-pV6Z fixtures (12 orbitals, 4,000 points each) agree with 6.0.1 to a maximum difference of 1.2e-15, and the `orca_plot` cube, orthonormality and ORCA 7 reference tests pass unchanged in tolerance.
+
 ## 6.0.1 — 2026-12-13
 
 - Verified compatibility with **ORCA 7.0.0** across real outputs (`tests/test_orca7_outputs.py`: `!Raman` with polarizability-derivative columns and `%elprop Polar`, HCN/HNC TS & IRC with `_IRC_Full_trj.xyz`, triplet O₂ spin populations, benzene TD-DFT and NMR, MOIST/CPCM/MP2 final-energy last-wins, `cc-pV5Z` `C^T S C = I`, and pointwise `60³` cube comparison) and documented ORCA 5/6/7 support in `README.md`, `tests/README.md`, and `docs/MO_CALCULATION.md`. No runtime code changes from `6.0.0`.

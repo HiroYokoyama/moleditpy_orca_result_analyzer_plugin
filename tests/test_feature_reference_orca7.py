@@ -423,14 +423,18 @@ class H2OMo7(unittest.TestCase):
         engine = _orth.ENGINE.BasisSetEngine(shells)
         overlap = _orth._overlap_matrix(_orth._basis_functions(engine))
         mos = list(data["mo_coeffs"].values())
-        signed = np.array([_orth._coefficients(mo) for mo in mos]).T
+        signed = _orth.canonical_coefficients(
+            engine, np.array([_orth._coefficients(mo) for mo in mos]).T
+        )
         self.assertEqual(signed.shape, (engine.n_basis, len(mos)))
         deviation = np.abs(signed.T @ overlap @ signed - np.eye(len(mos))).max()
         self.assertLess(deviation, _orth._TOLERANCE)
         # Undoing the parser's flips gives ORCA's own convention; if 7.0
         # had changed it, this is the side that would be orthonormal.
         undo = parser.orca_component_signs()
-        unsigned = np.array([_orth._coefficients(mo, undo) for mo in mos]).T
+        unsigned = _orth.canonical_coefficients(
+            engine, np.array([_orth._coefficients(mo, undo) for mo in mos]).T
+        )
         deviation = np.abs(unsigned.T @ overlap @ unsigned - np.eye(len(mos))).max()
         self.assertGreater(deviation, 1.0)
 
@@ -644,10 +648,17 @@ def _engine_for(path):
     return parser, _orth.ENGINE.BasisSetEngine(shells)
 
 
-def _coeffs(parser, mo):
-    return np.array(
-        [c["coeff"] for c in parser.data["mo_coeffs"][f"{mo}_restricted"]["coeffs"]],
-        float,
+def _coeffs(parser, engine, mo):
+    # ORCA prints p as pz, px, py; canonical engine order is px, py, pz.
+    return _orth.canonical_coefficients(
+        engine,
+        np.array(
+            [
+                c["coeff"]
+                for c in parser.data["mo_coeffs"][f"{mo}_restricted"]["coeffs"]
+            ],
+            float,
+        ),
     )
 
 
@@ -676,7 +687,7 @@ class EngineCube7(unittest.TestCase):
         grid = np.array(np.meshgrid(axis, axis, axis, indexing="ij")).reshape(3, -1).T
         for mo, expected in ((4, 0.99977), (5, 0.97326)):
             with self.subTest(mo=mo):
-                values = engine.evaluate_mo_on_grid(mo, grid, _coeffs(parser, mo))
+                values = engine.evaluate_mo_on_grid(mo, grid, _coeffs(parser, engine, mo))
                 integral = float((values**2).sum() * spacing**3)
                 self.assertAlmostEqual(integral, expected, delta=0.001)
 
@@ -701,7 +712,7 @@ class EngineCube7(unittest.TestCase):
                 grid = np.asarray(meta["origin"], float) + indices @ np.array(
                     meta["vectors"], float
                 )
-                values = engine.evaluate_mo_on_grid(mo, grid, _coeffs(parser, mo))
+                values = engine.evaluate_mo_on_grid(mo, grid, _coeffs(parser, engine, mo))
                 reference = np.asarray(meta["data"], float)
                 deviation = values - reference
                 correlation = float(np.corrcoef(values, reference)[0, 1])
