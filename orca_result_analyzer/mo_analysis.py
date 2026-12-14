@@ -38,6 +38,12 @@ from .settings import load_section, save_section
 import logging
 
 try:
+    from . import mo_engine
+
+    # The vendored mo_engine.py is byte-identical across the analyzers; the
+    # cube branding is assigned here, at import, before any cube is written
+    # or read back (read_generation_settings matches the same name).
+    mo_engine.ANALYZER_NAME = "ORCA Result Analyzer"
     from .mo_engine import (
         CANCELLED,
         BasisSetEngine,
@@ -48,6 +54,9 @@ try:
     from .vis import CubeVisualizer
 except ImportError:
     try:
+        import mo_engine
+
+        mo_engine.ANALYZER_NAME = "ORCA Result Analyzer"
         from mo_engine import (
             CANCELLED,
             BasisSetEngine,
