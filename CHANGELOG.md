@@ -8,6 +8,11 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 6.0.4 — 2026-12-16
+
+- `PLUGIN_SUPPORTED_PYTHON_VERSION` is now `">=3.9"` (was `">=3.9, <3.15"`): the plugin no longer declares an upper Python bound, so the Plugin Installer stops warning on Python 3.15 and later. Metadata only; no code or behaviour changes.
+- CI also runs the test suite on Python 3.15.
+
 ## 6.0.3 — 2026-12-15
 
 - The vendored MO evaluation engine (`orca_result_analyzer/mo_engine.py`) is now byte-identical to the canonical engine shared by the MoleditPy analyzers (ORCA / Gaussian / GAMESS Result Analyzer, Molden Analyzer), with no per-repo edits at all: the cube branding (`"ORCA Result Analyzer"`, stamped into both cube comment lines and matched by `read_generation_settings`) is assigned to `mo_engine.ANALYZER_NAME` in `mo_analysis` at import instead of being edited into the vendored copy, whose canonical default is the generic `"Result Analyzer"`. Cube files are unchanged from 6.0.2 — same comment lines, same version/grid/margin stamp, so cached cubes still read back — and no orbital values change.
