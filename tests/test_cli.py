@@ -276,6 +276,55 @@ class Frontier(unittest.TestCase):
         self.assertEqual(M._formula(["Cl", "H", "C", "H", "O"]), "CH2ClO")
         self.assertEqual(M._formula(["O", "H", "H"]), "H2O")
 
+    def test_summary_lines_cover_ghosts_mults_nics_irc_warning_and_multijob(self):
+        data = {
+            "version": "6.1.1",
+            "termination_status": "Terminated normally",
+            "atoms": ["C", "H", "X"],
+            "atom_ghost": [False, False, True],
+            "charge": 0,
+            "mult": 1,
+            "scf_energy": -40.5,
+            "irc_path": [
+                {"step": 0, "energy": -40.5, "ts": False},
+                {"step": 1, "energy": -40.4, "ts": True},
+            ],
+            "irc_trj_warning": "frame count mismatch",
+            "tddft": [{"mult": 1, "energy_ev": 3.5}, {"mult": 3, "energy_ev": 2.8}],
+            "nmr_shielding": [{"atom": "C"}, {"atom": "X"}],
+            "nics": [{"atom": "X"}],
+            "jobs": [
+                {
+                    "index": 1,
+                    "keywords": "Opt Freq",
+                    "scf_energy": -40.5,
+                    "spin_s2": 0.7501,
+                    "optimized": True,
+                    "n_frequencies": 6,
+                    "n_imaginary": 1,
+                    "imaginary_freqs": [-120.0],
+                    "thermal": {"gibbs": -40.45},
+                    "n_irc_points": 2,
+                    "n_excited_states": 2,
+                    "n_nmr_shieldings": 2,
+                },
+                {"index": 2, "keywords": ""},
+            ],
+        }
+        lines = M.summary_lines("multi.out", data)
+        joined = "\n".join(lines)
+        self.assertIn("(+1 ghost)", joined)
+        self.assertIn("1 mult 1, 1 mult 3", joined)
+        self.assertIn("1 NICS points (ghost atoms)", joined)
+        self.assertIn("no geometries: frame count mismatch", joined)
+        self.assertIn("Jobs:        2 in this run", joined)
+        self.assertIn("Job 1:", joined)
+        self.assertIn("2 IRC points", joined)
+        self.assertIn("2 excited states", joined)
+        self.assertIn("2 NMR shieldings", joined)
+        self.assertIn("(no keywords)", joined)
+        self.assertIn("(no results)", joined)
+
 
 class EntryPoint(unittest.TestCase):
     def test_main_module_runs_main(self):
