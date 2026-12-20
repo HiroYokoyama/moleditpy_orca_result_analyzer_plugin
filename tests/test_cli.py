@@ -196,6 +196,44 @@ class Xyz(unittest.TestCase):
         text = M.xyz_frame(["H"], [(0.0, 0.0, 0.0)], "a\nb")
         self.assertEqual(text.splitlines()[1], "a b")
 
+    def test_without_ghosts_keeps_all_when_mask_length_mismatches(self):
+        atoms, coords = M._without_ghosts(["H", "O"], [(0, 0, 0), (0, 0, 1)], [True])
+        self.assertEqual(atoms, ["H", "O"])
+        self.assertEqual(coords, [(0, 0, 0), (0, 0, 1)])
+
+    def test_step_comment_formats_irc_point_with_energy_and_ts_flag(self):
+        step = {
+            "type": "irc_point",
+            "step": 5,
+            "energy": -93.123456789012,
+            "irc_ts": True,
+        }
+        comment = M._step_comment(step)
+        self.assertIn("IRC point 5", comment)
+        self.assertIn("E = -93.123456789012 Eh", comment)
+        self.assertTrue(comment.endswith("TS"))
+
+    def test_xyz_all_reports_missing_irc_trajectory_geometries(self):
+        from unittest.mock import patch
+
+        fake_data = {
+            "irc_path": [{"step": 0, "energy": -1.0}, {"step": 1, "energy": -1.1}],
+            "irc_trj_file": "job_IRC_Full_trj.xyz",
+        }
+        with patch.object(M, "_load", return_value=(fake_data, 0)):
+            code, out, err = _run("xyz", "--all", "job.out")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("job_IRC_Full_trj.xyz was not found beside it", err)
+        self.assertIn("2 IRC points", err)
+
+    def test_xyz_reports_missing_structure(self):
+        from unittest.mock import patch
+
+        with patch.object(M, "_load", return_value=({"atoms": [], "coords": []}, 0)):
+            code, out, err = _run("xyz", "empty.out")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("has no structure", err)
+
 
 class Errors(unittest.TestCase):
     def test_a_missing_file(self):
