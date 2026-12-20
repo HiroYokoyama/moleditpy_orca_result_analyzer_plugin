@@ -8,6 +8,11 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 6.2.0 — 2026-12-20
+
+- Switch multi-orbital MO cube generation (`mo_engine.BatchCalcWorker`) to shared-basis evaluation (`BasisSetEngine.evaluate_mos_on_grid`) with chunk-level parallelism and memory-bounded orbital batching, and optimize `CubeWriter.write` bulk float formatting (100% byte-identical `.cube` output, ~3–3.5× faster than per-orbital threading and lower peak memory).
+- Save and restore `Grid Resolution` (`grid_points`) and `Calc Boundary Margin` (`margin`) in MO visualization presets (existing presets without those keys remain compatible).
+
 ## 6.1.2 — 2026-12-20
 
 - Wrap the GUI status label and shorten its imaginary-mode suffix to frequencies only (up to 3 modes, with the full list in a tooltip) so long status text no longer stretches the dialog horizontally.
