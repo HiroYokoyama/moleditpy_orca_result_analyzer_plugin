@@ -8,6 +8,10 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 6.1.2 — 2026-12-20
+
+- Wrap the GUI status label and shorten its imaginary-mode suffix to frequencies only (up to 3 modes, with the full list in a tooltip) so long status text no longer stretches the dialog horizontally.
+
 ## 6.1.1 — 2026-12-20
 
 - Use MoleditPy's public bulk atom-coloring API (`context.get_3d_controller().set_atom_colors(...)`, available since MoleditPy 4.11.1) in Atomic Charges apply/reset instead of mutating private `_plugin_color_overrides` directly.
