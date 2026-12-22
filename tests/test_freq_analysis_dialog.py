@@ -18,6 +18,7 @@ import sys
 import json
 import math
 import tempfile
+import types
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -788,7 +789,7 @@ class TestOpenSpectrum(_FreqCase):
         self.assertAlmostEqual(self.dlg.spectrum_win.scaling_b, 1.0)
 
 
-class TestFrequencySetSelection(_FreqCase):
+class _FrequencySetCase(_FreqCase):
     def setUp(self):
         super().setUp()
         self._saved_item = F.QTreeWidgetItem
@@ -830,6 +831,8 @@ class TestFrequencySetSelection(_FreqCase):
         F.QTreeWidgetItem = self._saved_item
         super().tearDown()
 
+
+class TestFrequencySetSelection(_FrequencySetCase):
     def test_single_set_hides_selector(self):
         self.assertIsNone(self.dlg.combo_freq_set)
         single = F.FrequencyDialog(
@@ -913,6 +916,76 @@ class TestFrequencySetSelection(_FreqCase):
                 (2, (-0.8, 0.6, 0.5)),
             ],
         )
+
+
+class TestManualDisplacementPlayback(_FreqCase):
+    def test_play_stays_disabled_when_another_mode_is_selected(self):
+        self.dlg.chk_manual_displ.setChecked(True)
+        self.dlg.toggle_manual_displacement(True)
+        self.dlg.on_mode_selected(_FakeTreeItem(["7"]), None)
+        self.assertFalse(self.dlg.btn_play.isEnabled())
+
+    def test_play_is_enabled_again_after_a_normal_stop(self):
+        self.dlg.stop_animation()
+        self.assertTrue(self.dlg.btn_play.isEnabled())
+
+
+class TestFrequencySetDuringExport(_FrequencySetCase):
+    def setUp(self):
+        super().setUp()
+        self.dlg = F.FrequencyDialog(
+            self.mw,
+            self.freqs_final,
+            self.atoms,
+            self.coords_final,
+            self.context,
+            frequency_sets=self.fsets,
+        )
+        self.dlg.settings_file = self.settings_path
+        self.dlg.tree = _FakeTree()
+
+    def test_switching_sets_clears_the_dipole_text(self):
+        self.dlg.lbl_dipole.setText("|dm/dQ| = 0.1000 a.u.")
+        self.dlg.on_freq_set_changed(0)
+        self.assertEqual(self.dlg.lbl_dipole.text(), "")
+
+    def _export(self, on_events):
+        accepted = F.QDialog.DialogCode.Accepted
+        geometry = types.ModuleType("rdkit.Geometry")
+        geometry.Point3D = lambda x, y, z: (x, y, z)
+        app, encode = MagicMock(), MagicMock()
+        app.processEvents.side_effect = on_events
+        self.dlg.current_mode_idx = 7
+        self.conf.SetAtomPosition.reset_mock()
+        with patch.object(
+            F.QDialog, "exec", lambda *_a: accepted, create=True
+        ), patch.object(
+            F.QFileDialog,
+            "getSaveFileName",
+            return_value=(os.path.join(self.tmp, "mode.gif"), ""),
+            create=True,
+        ), patch.object(F, "QApplication", app), patch.object(
+            F, "HAS_PIL", True
+        ), patch.object(F, "Image", MagicMock()), patch.object(
+            F, "encode_frames_to_gif", encode
+        ), patch.dict(sys.modules, {"rdkit.Geometry": geometry}):
+            self.dlg.save_gif()
+        return encode
+
+    def test_the_set_cannot_change_while_a_gif_is_recorded(self):
+        enabled = []
+        encode = self._export(
+            lambda: enabled.append(self.dlg.combo_freq_set.isEnabled())
+        )
+        self.assertEqual(enabled, [False] * 20)
+        self.assertEqual(len(encode.call_args[0][0]), 20)
+        self.assertTrue(self.dlg.combo_freq_set.isEnabled())
+
+    def test_closing_during_the_export_stops_it(self):
+        encode = self._export(lambda: self.dlg.closeEvent(MagicMock()))
+        encode.assert_not_called()
+        self.assertFalse(self.dlg._gif_saving)
+        self.assertFalse(self.dlg.is_playing)
 
 
 if __name__ == "__main__":

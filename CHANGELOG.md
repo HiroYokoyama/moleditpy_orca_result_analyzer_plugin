@@ -12,6 +12,15 @@ version are worth checking.
 
 - Support selecting among multiple vibrational frequency blocks within a single ORCA job (e.g. `OptTS` with `Calc_Hess` / `Recalc_Hess` followed by `Freq`, including `Recalc_Hess 1` workflows). `OrcaParser.parse_frequencies()` now collects every `VIBRATIONAL FREQUENCIES` block into `data["frequency_sets"]` paired with its preceding geometry (`CARTESIAN COORDINATES (ANGSTROEM)`), cycle/final label, and isolated IR/Raman/normal-mode data while keeping `data["frequencies"]` pointing to the last block for backward compatibility.
 - Add a `Frequency Set` selector (`QComboBox`) to `FrequencyDialog` when a job contains multiple frequency blocks; switching blocks updates the mode list, IR/Raman spectrum window, and maps the 3D displacement vectors and animation onto that block's matching geometry (restoring the original geometry when the dialog closes).
+- **Wrong results** (1.6.0–6.2.0): UV-Vis oscillator strengths of jobs that also print ORCA's "COMBINED ELECTRIC DIPOLE + MAGNETIC DIPOLE + ELECTRIC QUADRUPOLE" tables (`DoHigherMoments` / `DoQuad`) were overwritten by those tables: rounded to 5 decimals (weak lines, such as metal K pre-edges, became 0.00000), or replaced by the velocity-gauge value under the length label. Reopen such outputs and redo their spectra and exports.
+- **Wrong results** (0.3.0–6.2.0): "Converged: Yes" was shown for an optimization that ran out of cycles or was still running, and for a job whose last SCF failed, because any earlier converged SCF was enough. The last SCF and the last optimization cycle now decide. Recheck the Properties panel of such jobs.
+- **Wrong results** (0.1.0–6.2.0): MO energies and occupations read as 0.0 for the whole six-column block when two orbital energies at or below -1000 Eh touch in ORCA's printout (core orbitals of heavy atoms in all-electron calculations). Coefficients and cubes were not affected.
+- **Wrong results** (5.1.0–6.2.0): when one job runs NBO more than once, the NPA populations, Lewis totals, electron configurations and NAO table came from the first run, while the charges, orbitals and E(2) table came from the last. All now come from the last run.
+- NBO charges keep their Core / Valence / Rydberg / Total columns when the NAO table before them is longer than 2,000 lines (large molecules or basis sets).
+- Text that only mentions "vibrational frequencies", such as an input comment or a citation after the results, is no longer read as an empty frequency block that hid the real modes.
+- ORCA's max-cycles warning no longer adds a spurious "cycle 0" step to the trajectory.
+- IR/Raman window: Play stays disabled in manual displacement mode when another mode is selected, switching the frequency set clears the old dipole text, and the set cannot change while a GIF is recorded.
+- Closing the frequency or trajectory window while it records a GIF stops the export instead of continuing to draw into the closed window.
 
 ## 6.2.0 — 2026-12-20
 

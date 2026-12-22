@@ -509,7 +509,9 @@ class _SpectraParsingMixin:
                 continue
 
             # Absorption Spectrum
-            if "ABSORPTION SPECTRUM" in line_upper:
+            # The COMBINED (D2+M2+Q2) tables print fosc(D2) to 5 decimals only,
+            # and fosc(P2) in their velocity form.
+            if "ABSORPTION SPECTRUM" in line_upper and "COMBINED" not in line_upper:
                 if "ELECTRIC DIPOLE" in line_upper:
                     # Parse as 'osc_len' AND default 'osc'
                     parse_summary_table(i, "osc_len")
@@ -914,7 +916,7 @@ class _SpectraParsingMixin:
 
         for i, line in enumerate(self.lines):
             upper = line.upper()
-            if "VIBRATIONAL FREQUENCIES" in upper:
+            if upper.strip() == "VIBRATIONAL FREQUENCIES":
                 freq_starts.append(i)
             elif "CARTESIAN COORDINATES (ANGSTROEM)" in upper:
                 coord_headers.append(i)

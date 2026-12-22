@@ -844,6 +844,7 @@ class FrequencyDialog(QDialog):
                 )
             self.vector_actor = None
         self._clear_dipole_actor()
+        self.lbl_dipole.setText("")
 
         self.current_freq_set_idx = index
         fset = self.frequency_sets[index]
@@ -1323,7 +1324,7 @@ class FrequencyDialog(QDialog):
         if self.chk_vector.isChecked():
             self.update_view()  # Restore vectors
 
-        self.btn_play.setEnabled(True)
+        self.btn_play.setEnabled(not self.chk_manual_displ.isChecked())
         self.btn_pause.setEnabled(False)
         self.btn_stop.setEnabled(False)
 
@@ -1517,6 +1518,10 @@ class FrequencyDialog(QDialog):
 
         self._gif_saving = True
         self.btn_gif.setEnabled(False)
+        # processEvents() below lets the user act: another set or closing mid-loop.
+        if self.combo_freq_set is not None:
+            self.combo_freq_set.setEnabled(False)
+        base_coords = self.base_coords
         try:
             self.setCursor(Qt.CursorShape.WaitCursor)
 
@@ -1531,13 +1536,15 @@ class FrequencyDialog(QDialog):
             conf = mol.GetConformer()
 
             for i in range(20):
+                if getattr(self, "_is_closing", False) is True:
+                    return
                 cycle_pos = i / 20.0
                 phase = cycle_pos * 2 * np.pi
 
                 amp = self.spin_amp.value()
                 factor = math.sin(phase) * amp
 
-                for j, (bx, by, bz) in enumerate(self.base_coords):
+                for j, (bx, by, bz) in enumerate(base_coords):
                     vx, vy, vz = vecs[j]
                     nx = bx + vx * factor
                     ny = by + vy * factor
@@ -1567,11 +1574,13 @@ class FrequencyDialog(QDialog):
             QMessageBox.critical(self, "Error", f"Failed to save GIF:\n{e}")
         finally:
             self._gif_saving = False
+            if self.combo_freq_set is not None:
+                self.combo_freq_set.setEnabled(True)
             # Manual displacement mode keeps GIF disabled (toggle_manual_displacement).
             self.btn_gif.setEnabled(HAS_PIL and not self.chk_manual_displ.isChecked())
             self.setCursor(Qt.CursorShape.ArrowCursor)
             self.reset_geometry()
-            if was_playing:
+            if was_playing and getattr(self, "_is_closing", False) is not True:
                 self.start_animation()
 
     # pylint: enable=duplicate-code
@@ -1610,6 +1619,7 @@ class FrequencyDialog(QDialog):
 
     def closeEvent(self, event):
         """Stop animation, remove 3D actors, close the spectrum window and persist settings."""
+        self._is_closing = True
         if self.chk_manual_displ.isChecked():
             self.is_playing = False
             self.timer.stop()

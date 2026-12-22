@@ -172,6 +172,16 @@ class TestMultiFrequencyBlocks(unittest.TestCase):
         # Top-level frequencies remains the last block for backward compatibility
         self.assertIs(parser.data["frequencies"], sets[-1]["frequencies"])
 
+    def test_the_phrase_in_other_text_is_not_a_block(self):
+        parser = OrcaParser()
+        parser.load_from_memory(
+            "|  1> # vibrational frequencies of water\n"
+            + _MULTI_FREQ_OUT
+            + "\n  J. Doe, Harmonic vibrational frequencies, 2020\n"
+        )
+        self.assertEqual(len(parser.data["frequency_sets"]), 3)
+        self.assertEqual(len(parser.data["frequencies"]), 6)
+
     def test_empty_output_has_no_frequency_sets(self):
         parser = OrcaParser()
         parser.load_from_memory("Program Version 6.0.0\n****ORCA TERMINATED NORMALLY****\n")
