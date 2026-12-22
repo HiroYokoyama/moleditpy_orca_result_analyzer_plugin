@@ -8,6 +8,29 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 6.4.0 — 2026-12-23
+
+Checked against 60 real outputs of ORCA 6.1.1 and 7.0.0 run for this release.
+
+### Added
+
+- A relaxed scan over two coordinates is drawn as an energy map in the trajectory window, with both coordinates on the axes. Clicking a point shows its structure. The CSV export has a second coordinate column.
+- `Graph Settings` in the trajectory window: title, axis labels, font and marker size, line and point colors, grid, energy limit, and for the map its colors, contour levels, line labels and swapped axes. Absolute/relative energy, log scale, unit and X axis moved there. The graph options and the unit are remembered; the title and axis labels are not.
+- `Unselect` hides the mark of the current step, so that the graph can be saved without it.
+- NBO tables of an open-shell job have a `Spin` column, and the Lewis totals are given for each spin set.
+- The points of a scan that is still running, or was cut short, carry their coordinates.
+
+### Wrong results
+
+- (up to 6.3.0) NBO results of open-shell jobs. The population table showed the alpha electrons only, as if they were the whole atom (carbon in CH3: charge -0.786 instead of -0.487). The orbitals, hybrids and E(2) interactions were the beta set's only, so the singly occupied orbital of a radical was missing. The NAO table showed the spin density as an energy. The NBO charges in the charge window were right. Reopen such outputs and redo tables taken from them.
+- (up to 6.3.0) Spin-flip TD-DFT (`sf true`). All states were labelled with the multiplicity of the high-spin reference, their energies counted from that reference, and their intensities read 0. States now have the multiplicity, energy and intensity of ORCA's spectrum, which counts from the lowest spin-flip state. Redo spectra of such jobs.
+- (up to 6.3.0) A scan over two coordinates was plotted against the first one only, so that points of different geometry lay on top of each other.
+- (up to 6.3.0) CASSCF jobs showed a multiplicity of -1 and "Converged: No" although the calculation had converged.
+
+### Fixed
+
+- Opening an xTB optimization no longer writes a warning for every step.
+
 ## 6.3.0 — 2026-12-22
 
 - Support selecting among multiple vibrational frequency blocks within a single ORCA job (e.g. `OptTS` with `Calc_Hess` / `Recalc_Hess` followed by `Freq`, including `Recalc_Hess 1` workflows). `OrcaParser.parse_frequencies()` now collects every `VIBRATIONAL FREQUENCIES` block into `data["frequency_sets"]` paired with its preceding geometry (`CARTESIAN COORDINATES (ANGSTROEM)`), cycle/final label, and isolated IR/Raman/normal-mode data while keeping `data["frequencies"]` pointing to the last block for backward compatibility.

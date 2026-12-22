@@ -38,6 +38,8 @@ _EXPECTED = {
             "parse_gradient",
             "parse_gradients",
             "parse_scan_results_table",
+            "_scan_step_headers",
+            "_set_scan_position",
         ],
     ),
     "_ElectronicParsingMixin": (
@@ -59,6 +61,11 @@ _EXPECTED = {
             "parse_dispersion",
             "parse_energy_components",
             "parse_mayer_bond_orders",
+            "_nbo_spin_ranges",
+            "_last_with",
+            "_nbo_totals_from",
+            "_nbo_bending_rows",
+            "_nbo_hybrid_rows",
             "parse_nbo_orbitals",
             "parse_nbo_perturbation",
             "parse_nbo_hybrids",
@@ -75,6 +82,7 @@ _EXPECTED = {
         [
             "parse_nmr",
             "parse_tddft",
+            "_refer_to_spin_flip_ground_state",
             "parse_thermal",
             "_read_cartesian_coords",
             "_format_frequency_set_label",

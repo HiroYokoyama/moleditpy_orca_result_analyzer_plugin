@@ -172,5 +172,53 @@ class TestNaturalTransitionOrbitals(unittest.TestCase):
         self.assertEqual(len(last["transitions"]), 1)
 
 
+
+class TestSpinFlipStates(unittest.TestCase):
+    """A real SF-TDA run of twisted ethylene from its triplet reference."""
+
+    @classmethod
+    def setUpClass(cls):
+        path = os.path.join(
+            os.path.dirname(__file__),
+            "sample_outputs",
+            "real_outputs",
+            "ethylene_sf_tddft.out",
+        )
+        with open(path, encoding="utf-8") as handle:
+            cls.text = handle.read()
+        cls.data = _tddft_data(cls.text)
+
+    def test_states_carry_the_multiplicity_and_strengths_orca_prints(self):
+        states = self.data["tddft"]
+        self.assertEqual([(s["state"], s["mult"]) for s in states], [(2, 1), (3, 1), (4, 1)])
+        self.assertEqual([s["energy_ev"] for s in states], [0.009181, 2.567132, 2.622419])
+        self.assertAlmostEqual(states[0]["osc_vel"], 0.003971958)
+        self.assertEqual(states[2]["energy_nm"], 472.8)
+
+    def test_energies_count_from_the_lowest_state_without_a_spectrum(self):
+        text = self.text.split("SPIN FLIP ABSORPTION SPECTRUM")[0]
+        states = _tddft_data(text)["tddft"]
+        self.assertAlmostEqual(states[1]["energy_ev"], 3.379 - 0.811)
+        self.assertAlmostEqual(states[1]["energy_nm"], 482.8, places=1)
+
+    def test_the_spectrum_window_lists_them(self):
+        parser = MagicMock()
+        parser.filename = "job.out"
+        parser.data = self.data
+        dlg = G.OrcaResultAnalyzerDialog(MagicMock(), parser, "", context=MagicMock())
+        dlg.tddft_dlg = None
+        with patch.object(dlg, "load_structure_3d"), patch.object(
+            G, "TDDFTDialog"
+        ) as sub:
+            dlg.show_tddft()
+        self.assertEqual([s["state"] for s in sub.call_args[0][1]], [2, 3, 4])
+
+
+def _tddft_data(text):
+    parser = OrcaParser()
+    parser.load_from_memory(text)
+    return parser.data
+
+
 if __name__ == "__main__":
     unittest.main()

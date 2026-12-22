@@ -155,6 +155,11 @@ Match what `parser.py` actually produces, or tests pass against fiction:
 - `spin_s2` is a dict (`actual`/`ideal`/`contamination`), not a float.
 - NBO hybrids are dicts with `atom_sym`, `atom_idx`, `s_pct`, `p_pct`, `d_pct`,
   `label`.
+- An open-shell NBO run has entries for both spin sets, each with a `spin` key
+  ("alpha"/"beta"), and `nbo_totals_beta` beside `nbo_totals`.
+- A scan over two coordinates gives each step `scan_coord2` and `scan_labels`.
+- Spin-flip TD-DFT states carry `spin_flip`; their energies count from the lowest
+  spin-flip state, which is not listed.
 - FMO rows label atoms with a single `"0-C"` token.
 - TD-DFT states carry `mult`; triplets of a closed-shell run are included with
   zero strengths, and `show_tddft` passes on only the ground-state multiplicity.

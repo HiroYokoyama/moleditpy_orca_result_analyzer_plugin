@@ -3,6 +3,7 @@
 import contextlib
 import io
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -257,6 +258,136 @@ class TestQuasiRestrictedOrbitals(unittest.TestCase):
             len(_parse(text + extra)["orbital_energies"]),
             len(_parse(text)["orbital_energies"]),
         )
+
+
+
+class OpenShellNboTables(unittest.TestCase):
+    """A UKS CH3 radical: NBO prints a total, an alpha and a beta analysis."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data = _parse(_read("real_outputs/methyl_nbo_open.out"))
+
+    def test_the_population_table_is_the_total_not_one_spin(self):
+        carbon = self.data["nbo_population"][0]
+        self.assertEqual((carbon["charge"], carbon["total"]), (-0.48671, 6.48671))
+        self.assertEqual(
+            carbon["charge"], round(self.data["charges"]["NBO"][0]["charge"], 5)
+        )
+        total = sum(row["charge"] for row in self.data["nbo_population"])
+        self.assertAlmostEqual(total, 0.0, places=4)
+
+    def test_both_spin_sets_of_orbitals_are_listed(self):
+        orbitals = self.data["nbo_orbitals"]
+        self.assertEqual(len(orbitals), 58)
+        lone = [o for o in orbitals if o["type"] == "LP"]
+        self.assertEqual([(o["spin"], o["energy"]) for o in lone], [("alpha", -0.22738)])
+        bond = next(o for o in orbitals if o["spin"] == "beta" and o["type"] == "BD")
+        self.assertEqual((bond["occupancy"], bond["energy"]), (0.99973, -0.48218))
+
+    def test_hybrids_come_from_the_orbitals_own_spin_set(self):
+        shares = {
+            o["spin"]: o["hybrids"][0]["s_pct"]
+            for o in self.data["nbo_orbitals"]
+            if o["type"] == "BD" and o["atom_indices"] == [0, 1]
+        }
+        self.assertEqual(shares, {"alpha": 33.33, "beta": 33.29})
+
+    def test_interactions_of_the_alpha_set_are_kept(self):
+        rows = self.data["nbo_perturbation"]
+        self.assertEqual([r["e2_kcal"] for r in rows], [0.33, 0.33, 0.33])
+        self.assertEqual({r["spin"] for r in rows}, {"alpha"})
+        self.assertEqual([b["spin"] for b in self.data["nbo_bending"]], ["alpha"])
+
+    def test_each_spin_set_has_its_totals(self):
+        alpha, beta = self.data["nbo_totals"], self.data["nbo_totals_beta"]
+        self.assertEqual((alpha["spin"], alpha["lewis"]), ("alpha", 4.99762))
+        self.assertEqual((beta["spin"], beta["lewis"]), ("beta", 3.99915))
+
+    def test_the_spin_density_is_not_an_orbital_energy(self):
+        nao = self.data["nbo_nao"][1]
+        self.assertEqual((nao["ao"], nao["occupancy"], nao["energy"]), ("2s", 1.20162, None))
+
+    def test_a_closed_shell_run_has_no_spin_sets(self):
+        data = _parse(_read("nbo-test.out"))
+        self.assertTrue(data["nbo_orbitals"])
+        self.assertFalse(any("spin" in o for o in data["nbo_orbitals"]))
+        self.assertIsNone(data["nbo_totals_beta"])
+
+
+class CasscfRun(unittest.TestCase):
+    def setUp(self):
+        self.text = _read("real_outputs/h2co_casscf.out")
+
+    def test_the_multiplicity_is_not_the_property_blocks_minus_one(self):
+        self.assertIn("Multiplicity       :  -1", self.text)
+        self.assertEqual(_parse(self.text)["mult"], 1)
+
+    def test_a_converged_casscf_is_converged(self):
+        self.assertTrue(_parse(self.text)["converged"])
+        unfinished = self.text.replace("THE CAS-SCF GRADIENT HAS CONVERGED", "")
+        self.assertFalse(_parse(unfinished)["converged"])
+
+
+class RelaxedScanOverTwoCoordinates(unittest.TestCase):
+    """H2O2 over the O-O bond and the dihedral, three values each."""
+
+    def _points(self, data):
+        return [s for s in data["scan_steps"] if s["type"] == "opt_final"]
+
+    def test_each_point_has_both_coordinates(self):
+        points = self._points(_parse(_read("real_outputs/h2o2_scan2d.out")))
+        self.assertEqual(
+            [(p["scan_coord"], p["scan_coord2"]) for p in points],
+            [(r, d) for r in (1.35, 1.45, 1.55) for d in (90.0, 110.0, 130.0)],
+        )
+        self.assertAlmostEqual(points[1]["energy"], -149.83625730, places=7)
+        self.assertAlmostEqual(points[8]["energy"], -149.82012232, places=7)
+        self.assertEqual(points[0]["scan_labels"], ("Bond (1-0)", "Dihedral (3-1-0-2)"))
+
+    def test_a_scan_still_running_takes_them_from_the_step_boxes(self):
+        text = _read("real_outputs/h2o2_scan2d.out")
+        text = text[: [m.start() for m in re.finditer("SURFACE SCAN STEP", text)][4]]
+        points = self._points(_parse(text))
+        self.assertEqual(
+            [(p["scan_coord"], p["scan_coord2"]) for p in points],
+            [(1.35, 90.0), (1.35, 110.0), (1.35, 130.0), (1.45, 90.0)],
+        )
+
+    def test_a_scan_over_one_coordinate_has_no_second(self):
+        steps = _parse(_read("ethane-scan.out"))["scan_steps"]
+        self.assertTrue(any(s.get("scan_coord") is not None for s in steps))
+        self.assertFalse(any("scan_coord2" in s for s in steps))
+
+
+class RealNebTsPath(unittest.TestCase):
+    def test_the_last_path_holds_the_transition_state(self):
+        data = _parse(_read("real_outputs/hcn_neb_ts_orca7.out"))
+        path = [s for s in data["scan_steps"] if s["type"] == "neb_image"]
+        self.assertEqual([s["dist"] for s in path[:3]], [0.0, 0.372, 0.587])
+        last = [(s["id"], s["energy"]) for s in path[8:]]
+        self.assertEqual(len(last), 9)
+        self.assertEqual(last[3:5], [(3, -93.22428), (3.5, -93.22428)])
+        self.assertAlmostEqual(data["scf_energy"], -93.224277, places=5)
+
+
+class XtbEnergies(unittest.TestCase):
+    def test_the_xtb_summary_box_is_not_taken_for_an_scf_total(self):
+        text = (
+            "GEOMETRY OPTIMIZATION CYCLE   1\n"
+            "---------------------------------\n"
+            "CARTESIAN COORDINATES (ANGSTROEM)\n"
+            "---------------------------------\n"
+            "  H      0.000000    0.000000    0.000000\n"
+            "  H      0.000000    0.000000    0.740000\n\n"
+            "         :: total energy              -0.981983694971 Eh    ::\n"
+            "FINAL SINGLE POINT ENERGY        -0.981983690000\n"
+        )
+        with self.assertNoLogs() if hasattr(self, "assertNoLogs") else (
+            contextlib.nullcontext()
+        ):
+            steps = _parse(text)["scan_steps"]
+        self.assertEqual(steps[0]["energy"], -0.98198369)
 
 
 if __name__ == "__main__":
