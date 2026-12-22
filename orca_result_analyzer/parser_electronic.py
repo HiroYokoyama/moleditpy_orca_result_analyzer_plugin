@@ -3,6 +3,9 @@
 import re
 import logging
 
+#: Cycle banner; the max-cycles warning also ends "... number of optimization cycles".
+_OPT_CYCLE = re.compile(r"OPTIMIZATION CYCLE\s+(\d+)")
+
 #: ORCA's basis-function label in an MO coefficient row: "1s", "2pz", "1f+3".
 _AO_LABEL = re.compile(r"^\d+[spdfghik]")
 
@@ -151,6 +154,10 @@ class _ElectronicParsingMixin:
                         # Check if numbers
                         vals1 = next_lines[0].split()
                         vals2 = next_lines[1].split()
+                        if len(vals1) != len(current_mos):
+                            # %10.5f columns touch at or below -1000 Eh, as in
+                            # the core orbitals of heavy atoms.
+                            vals1 = re.findall(r"-?\d+\.\d{5}", next_lines[0])
 
                         if len(vals1) == len(current_mos) and len(vals2) == len(
                             current_mos
@@ -559,18 +566,9 @@ class _ElectronicParsingMixin:
             line = self.lines[i]
             uu = line.upper()
 
-            if "OPTIMIZATION CYCLE" in uu:
-                try:
-                    parts = line.split()
-                    # Find the index of CYCLE and take the next part
-                    cycle_part = (
-                        parts[parts.index("CYCLE") + 1]
-                        if "CYCLE" in parts
-                        else parts[-2]
-                    )
-                    current_step_label = f"Cycle {cycle_part}"
-                except IndexError:
-                    current_step_label = "Opt Cycle"
+            m_cycle = _OPT_CYCLE.search(uu)
+            if m_cycle:
+                current_step_label = f"Cycle {m_cycle.group(1)}"
             elif "SCAN STEP" in uu:
                 # The banner is "*   RELAXED SURFACE SCAN STEP   1   *"; the
                 # last token is the closing asterisk, not the step number.

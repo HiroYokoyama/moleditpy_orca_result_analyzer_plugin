@@ -1238,7 +1238,7 @@ class FrequencyDialog(QDialog):
         if self.chk_vector.isChecked():
             self.update_view()  # Restore vectors
 
-        self.btn_play.setEnabled(True)
+        self.btn_play.setEnabled(not self.chk_manual_displ.isChecked())
         self.btn_pause.setEnabled(False)
         self.btn_stop.setEnabled(False)
 
@@ -1446,6 +1446,8 @@ class FrequencyDialog(QDialog):
             conf = mol.GetConformer()
 
             for i in range(20):
+                if getattr(self, "_is_closing", False) is True:
+                    return
                 cycle_pos = i / 20.0
                 phase = cycle_pos * 2 * np.pi
 
@@ -1486,7 +1488,7 @@ class FrequencyDialog(QDialog):
             self.btn_gif.setEnabled(HAS_PIL and not self.chk_manual_displ.isChecked())
             self.setCursor(Qt.CursorShape.ArrowCursor)
             self.reset_geometry()
-            if was_playing:
+            if was_playing and getattr(self, "_is_closing", False) is not True:
                 self.start_animation()
 
     # pylint: enable=duplicate-code
@@ -1525,6 +1527,7 @@ class FrequencyDialog(QDialog):
 
     def closeEvent(self, event):
         """Stop animation, remove 3D actors, close the spectrum window and persist settings."""
+        self._is_closing = True
         if self.chk_manual_displ.isChecked():
             self.is_playing = False
             self.timer.stop()

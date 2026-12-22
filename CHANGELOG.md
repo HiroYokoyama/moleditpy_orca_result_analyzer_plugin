@@ -8,6 +8,18 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 6.2.1 — 2026-12-22
+
+- **Wrong results** (1.6.0–6.2.0): UV-Vis oscillator strengths of jobs that also print ORCA's "COMBINED ELECTRIC DIPOLE + MAGNETIC DIPOLE + ELECTRIC QUADRUPOLE" tables (`DoHigherMoments` / `DoQuad`) were overwritten by those tables: rounded to 5 decimals (weak lines, such as metal K pre-edges, became 0.00000), or replaced by the velocity-gauge value under the length label. Reopen such outputs and redo their spectra and exports.
+- **Wrong results** (0.3.0–6.2.0): "Converged: Yes" was shown for an optimization that ran out of cycles or was still running, and for a job whose last SCF failed, because any earlier converged SCF was enough. The last SCF and the last optimization cycle now decide. Recheck the Properties panel of such jobs.
+- **Wrong results** (0.1.0–6.2.0): MO energies and occupations read as 0.0 for the whole six-column block when two orbital energies at or below -1000 Eh touch in ORCA's printout (core orbitals of heavy atoms in all-electron calculations). Coefficients and cubes were not affected.
+- **Wrong results** (5.1.0–6.2.0): when one job runs NBO more than once, the NPA populations, Lewis totals, electron configurations and NAO table came from the first run, while the charges, orbitals and E(2) table came from the last. All now come from the last run.
+- NBO charges keep their Core / Valence / Rydberg / Total columns when the NAO table before them is longer than 2,000 lines (large molecules or basis sets).
+- Text that only mentions "vibrational frequencies", such as an input comment or a citation after the results, no longer hides the real modes.
+- ORCA's max-cycles warning no longer adds a spurious "cycle 0" step to the trajectory.
+- IR/Raman window: Play stays disabled in manual displacement mode when another mode is selected.
+- Closing the frequency or trajectory window while it records a GIF stops the export instead of continuing to draw into the closed window.
+
 ## 6.2.0 — 2026-12-20
 
 - Switch multi-orbital MO cube generation (`mo_engine.BatchCalcWorker`) to shared-basis evaluation (`BasisSetEngine.evaluate_mos_on_grid`) with chunk-level parallelism and memory-bounded orbital batching, and optimize `CubeWriter.write` bulk float formatting (100% byte-identical `.cube` output, ~3–3.5× faster than per-orbital threading and lower peak memory).
