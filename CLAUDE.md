@@ -176,6 +176,14 @@ Match what `parser.py` actually produces, or tests pass against fiction:
   match leaves `irc_trj_warning`). `irc_trajectory_steps` turns them into
   trajectory-window steps of type `"irc_point"`.
 
+## Sample outputs
+
+`tests/sample_outputs/job_outputs/` holds every output of the reference jobs, failed
+runs included, sanitized with `tools/sanitize_orca_output.py`. `tests/test_job_outputs.py`
+checks each against its own text and against `expected.json`, a digest of all parsed
+values. After an intended parser change run `python tests/test_job_outputs.py --update`
+and review which keys of `expected.json` moved.
+
 ## Conventions
 
 Error handling policy is in `CONTRIBUTING.md` and is enforced in review: never

@@ -6,7 +6,10 @@ import re
 import unittest
 
 HERE = os.path.dirname(__file__)
-REAL_OUTPUTS = os.path.join(HERE, "sample_outputs", "real_outputs")
+FOLDERS = [
+    os.path.join(HERE, "sample_outputs", name)
+    for name in ("real_outputs", "job_outputs")
+]
 TOOL = os.path.join(HERE, "..", "tools", "sanitize_orca_output.py")
 
 _FORBIDDEN = {
@@ -55,10 +58,16 @@ def _load_tool():
 
 class TestFixturePrivacy(unittest.TestCase):
     def test_no_identifying_text(self):
-        names = sorted(f for f in os.listdir(REAL_OUTPUTS) if f.endswith(".out"))
-        self.assertGreaterEqual(len(names), 5)
-        for name in names:
-            with open(os.path.join(REAL_OUTPUTS, name), encoding="utf-8") as handle:
+        paths = [
+            os.path.join(folder, name)
+            for folder in FOLDERS
+            for name in sorted(os.listdir(folder))
+            if name.endswith(".out")
+        ]
+        self.assertGreater(len(paths), 70)
+        for path in paths:
+            name = os.path.basename(path)
+            with open(path, encoding="utf-8") as handle:
                 text = handle.read()
             for label, pattern in _FORBIDDEN.items():
                 with self.subTest(fixture=name, kind=label):
