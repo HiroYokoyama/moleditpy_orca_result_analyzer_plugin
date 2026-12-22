@@ -1,5 +1,6 @@
 """Tests for multiple VIBRATIONAL FREQUENCIES blocks within a single ORCA job."""
 
+import os
 import unittest
 
 from orca_result_analyzer.parser import OrcaParser
@@ -189,8 +190,6 @@ class TestMultiFrequencyBlocks(unittest.TestCase):
         self.assertEqual(parser.data["frequencies"], [])
 
     def test_real_orca7_recalc_hess_1_output(self):
-        import os
-
         path = os.path.join(
             os.path.dirname(__file__),
             "sample_outputs",
@@ -220,6 +219,43 @@ class TestMultiFrequencyBlocks(unittest.TestCase):
         self.assertAlmostEqual(sets[0]["frequencies"][6]["ir"], 69.05, places=1)
         self.assertAlmostEqual(sets[-1]["frequencies"][6]["ir"], 110.08, places=1)
         self.assertIs(parser.data["frequencies"], sets[-1]["frequencies"])
+
+
+def _sample(name):
+    path = os.path.join(os.path.dirname(__file__), "sample_outputs", name)
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
+def _parse(text):
+    parser = OrcaParser()
+    parser.load_from_memory(text)
+    return parser.data
+
+
+class TestBlockSelection(unittest.TestCase):
+    def test_a_block_with_only_its_header_does_not_hide_the_finished_ones(self):
+        text = _sample("water_recalc_hess_orca7.out")
+        header = "VIBRATIONAL FREQUENCIES"
+        cut = text[: text.rindex(header) + len(header)] + "\n"
+        whole, data = _parse(text), _parse(cut)
+        self.assertEqual(
+            len(data["frequency_sets"]), len(whole["frequency_sets"]) - 1
+        )
+        self.assertTrue(data["frequencies"])
+        self.assertIs(data["frequencies"], data["frequency_sets"][-1]["frequencies"])
+        self.assertNotIn("Final", data["frequency_sets"][-1]["label"])
+
+    def test_the_next_scan_step_is_not_labelled_final(self):
+        text = _sample("water_recalc_hess_orca7.out")
+        second = text.index("GEOMETRY OPTIMIZATION CYCLE")
+        second = text.rindex("\n", 0, second) + 1
+        end = text.rindex("VIBRATIONAL FREQUENCIES")
+        cycles = text[second:end]
+        cycles = cycles[: cycles.index("THE OPTIMIZATION HAS CONVERGED")]
+        labels = [s["label"] for s in _parse(text + cycles)["frequency_sets"]]
+        self.assertGreater(len(labels), 6)
+        self.assertFalse(any("Final" in label for label in labels))
 
 
 if __name__ == "__main__":

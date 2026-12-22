@@ -818,13 +818,14 @@ class FrequencyDialog(QDialog):
         ]
         if self.has_depol:
             headers.append("Depolarization")
+        self.tree.setColumnCount(len(headers))  # labels alone never remove a column
         self.tree.setHeaderLabels(headers)
 
     def on_freq_set_changed(self, index):
         """Switch to another frequency block in the job and map it onto its geometry."""
         if index < 0 or index >= len(self.frequency_sets):
             return
-        if index == self.current_freq_set_idx:
+        if index == self.current_freq_set_idx or getattr(self, "_gif_saving", False):
             return
 
         self.is_playing = False
@@ -869,9 +870,25 @@ class FrequencyDialog(QDialog):
         if self.spectrum_win is not None:
             self.spectrum_win.set_frequencies(self.frequencies)
 
+    def _intensity_text(self, mode, key):
+        """A mode's IR or Raman intensity, or "-" when its set has no such spectrum."""
+        index = self.current_freq_set_idx
+        if index >= 0 and self.frequency_sets[index].get(f"has_{key}") is False:
+            return "-"
+        return f"{mode.get(key, 0.0):.2f}"
+
+    def show_loaded_geometry_set(self):
+        """Return to the last set, whose geometry is the one the main window draws."""
+        last = len(self.frequency_sets) - 1
+        if self.combo_freq_set is not None and self.current_freq_set_idx != last:
+            self.combo_freq_set.setCurrentIndex(last)
+
     def populate_list(self):
         """Fill the mode tree, hiding ORCA's projected 0.00 modes and colouring imaginary ones red."""
+        # Clearing moves the current row, which would select an old row in a new set.
+        self.tree.blockSignals(True)
         self.tree.clear()
+        self.tree.blockSignals(False)
         a = self.spin_sf_a.value()
         b = self.spin_sf_b.value()
 
@@ -897,8 +914,8 @@ class FrequencyDialog(QDialog):
                 str(i),
                 f"{freq_val:.2f}",
                 f"{raw_freq:.2f}",
-                f"{f.get('ir', 0.0):.2f}",
-                f"{f.get('raman', 0.0):.2f}",
+                self._intensity_text(f, "ir"),
+                self._intensity_text(f, "raman"),
             ]
             if getattr(self, "has_depol", False):
                 depol = f.get("raman_depol")
@@ -1620,7 +1637,12 @@ class FrequencyDialog(QDialog):
     def closeEvent(self, event):
         """Stop animation, remove 3D actors, close the spectrum window and persist settings."""
         self._is_closing = True
-        if self.chk_manual_displ.isChecked():
+        keep_displaced = (
+            self.chk_manual_displ.isChecked()
+            and self.slider_displ.value() != 0
+            and self.current_freq_set_idx == len(self.frequency_sets) - 1
+        )
+        if keep_displaced:
             self.is_playing = False
             self.timer.stop()
             self.animation_step = 0

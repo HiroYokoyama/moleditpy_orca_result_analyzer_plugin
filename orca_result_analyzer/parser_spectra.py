@@ -911,24 +911,28 @@ class _SpectraParsingMixin:
         freq_starts = []
         coord_headers = []
         opt_cycles = []
-        converged_line = None
+        final_starts = set()  # blocks computed after the optimization converged
+        converged = False
         cycle_re = re.compile(r"GEOMETRY OPTIMIZATION CYCLE\s+(\d+)")
 
         for i, line in enumerate(self.lines):
             upper = line.upper()
             if upper.strip() == "VIBRATIONAL FREQUENCIES":
                 freq_starts.append(i)
+                if converged:
+                    final_starts.add(i)
             elif "CARTESIAN COORDINATES (ANGSTROEM)" in upper:
                 coord_headers.append(i)
             elif "GEOMETRY OPTIMIZATION CYCLE" in upper:
                 m = cycle_re.search(upper)
                 if m:
                     opt_cycles.append((i, int(m.group(1))))
+                    converged = False  # the next step of a scan, for example
             elif (
                 "THE OPTIMIZATION HAS CONVERGED" in upper
                 or "FINAL ENERGY EVALUATION AT THE STATIONARY POINT" in upper
             ):
-                converged_line = i
+                converged = True
 
         if not freq_starts:
             return
@@ -945,6 +949,8 @@ class _SpectraParsingMixin:
             modes, has_ir, has_raman = self._parse_frequency_block(
                 freq_start, block_end
             )
+            if not modes:
+                continue  # only the header is there: the job is still running
 
             # Link the most recent geometry printed before this frequency block.
             prev_coord_line = None
@@ -967,17 +973,10 @@ class _SpectraParsingMixin:
                     opt_cycle = cyc_num
                 else:
                     break
-            is_final = converged_line is not None and freq_start > converged_line
-
-            label = self._format_frequency_set_label(
-                idx, total, opt_cycle, is_final, modes
-            )
             frequency_sets.append(
                 {
-                    "index": idx,
-                    "label": label,
                     "opt_cycle": opt_cycle,
-                    "is_final": is_final,
+                    "is_final": freq_start in final_starts,
                     "coords": coords,
                     "frequencies": modes,
                     "has_ir": has_ir,
@@ -985,8 +984,18 @@ class _SpectraParsingMixin:
                 }
             )
 
+        for index, fset in enumerate(frequency_sets):
+            fset["index"] = index
+            fset["label"] = self._format_frequency_set_label(
+                index,
+                len(frequency_sets),
+                fset["opt_cycle"],
+                fset["is_final"],
+                fset["frequencies"],
+            )
         self.data["frequency_sets"] = frequency_sets
-        self.data["frequencies"] = frequency_sets[-1]["frequencies"]
+        if frequency_sets:
+            self.data["frequencies"] = frequency_sets[-1]["frequencies"]
 
     def _find_intensity_column(self, section_start, wanted, default):
         """Index of the first column in `wanted` within a spectrum header.

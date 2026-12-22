@@ -216,3 +216,14 @@ def test_nbo_summary_is_found_after_a_long_nao_table():
     data = parse(text[:at] + "\n" * 5000 + text[at:])
     assert data["charges"]["NBO"] == parse(text)["charges"]["NBO"]
     assert data["charges"]["NBO"][0]["core"] == 1.99996
+
+
+def test_the_phrase_vibrational_frequencies_elsewhere_does_not_hide_the_modes():
+    text = output("benzene-opt_5.out")
+    noisy = (
+        "|  1> # vibrational frequencies of water\n"
+        + text
+        + "\n  J. Doe, Harmonic vibrational frequencies, 2020\n"
+    )
+    modes = parse(text)["frequencies"]
+    assert modes and parse(noisy)["frequencies"] == modes
