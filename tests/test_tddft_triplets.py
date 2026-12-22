@@ -172,7 +172,6 @@ class TestNaturalTransitionOrbitals(unittest.TestCase):
         self.assertEqual(len(last["transitions"]), 1)
 
 
-
 class TestSpinFlipStates(unittest.TestCase):
     """A real SF-TDA run of twisted ethylene from its triplet reference."""
 
@@ -190,16 +189,36 @@ class TestSpinFlipStates(unittest.TestCase):
 
     def test_states_carry_the_multiplicity_and_strengths_orca_prints(self):
         states = self.data["tddft"]
-        self.assertEqual([(s["state"], s["mult"]) for s in states], [(2, 1), (3, 1), (4, 1)])
-        self.assertEqual([s["energy_ev"] for s in states], [0.009181, 2.567132, 2.622419])
+        self.assertEqual(
+            [(s["state"], s["mult"]) for s in states], [(2, 1), (3, 1), (4, 1)]
+        )
+        self.assertEqual(
+            [s["energy_ev"] for s in states], [0.009181, 2.567132, 2.622419]
+        )
         self.assertAlmostEqual(states[0]["osc_vel"], 0.003971958)
         self.assertEqual(states[2]["energy_nm"], 472.8)
 
     def test_energies_count_from_the_lowest_state_without_a_spectrum(self):
         text = self.text.split("SPIN FLIP ABSORPTION SPECTRUM")[0]
         states = _tddft_data(text)["tddft"]
-        self.assertAlmostEqual(states[1]["energy_ev"], 3.379 - 0.811)
-        self.assertAlmostEqual(states[1]["energy_nm"], 482.8, places=1)
+        # As in ORCA's spectrum; the eV column would give 0.010 for state 2.
+        for state, ev in zip(states, (0.009181, 2.567132, 2.622419)):
+            self.assertAlmostEqual(state["energy_ev"], ev, places=4)
+        self.assertAlmostEqual(states[1]["energy_nm"], 483.0, places=1)
+
+    def test_an_orca_6_0_run_without_mult_takes_it_from_s2(self):
+        text = self.text.replace(" Mult 1", "").replace(" Mult 3", "")
+        states = _tddft_data(text)["tddft"]
+        self.assertEqual(
+            [(s["state"], s["mult"]) for s in states], [(2, 1), (3, 1), (4, 1)]
+        )
+        self.assertAlmostEqual(states[0]["osc_vel"], 0.003971958)
+
+    def test_a_contaminated_state_gets_the_multiplicity_orca_estimates(self):
+        # ORCA's manual lists <S**2> = 1.029543 as Mult 3.
+        text = self.text.replace("0.076975 Mult 1", "1.029543")
+        mults = {s["state"]: s["mult"] for s in _tddft_data(text)["tddft"]}
+        self.assertEqual(mults, {2: 1, 3: 3, 4: 1})
 
     def test_the_spectrum_window_lists_them(self):
         parser = MagicMock()
@@ -207,11 +226,78 @@ class TestSpinFlipStates(unittest.TestCase):
         parser.data = self.data
         dlg = G.OrcaResultAnalyzerDialog(MagicMock(), parser, "", context=MagicMock())
         dlg.tddft_dlg = None
-        with patch.object(dlg, "load_structure_3d"), patch.object(
-            G, "TDDFTDialog"
-        ) as sub:
+        with (
+            patch.object(dlg, "load_structure_3d"),
+            patch.object(G, "TDDFTDialog") as sub,
+        ):
             dlg.show_tddft()
         self.assertEqual([s["state"] for s in sub.call_args[0][1]], [2, 3, 4])
+
+
+#: What the gradient of a TD-DFT root adds after its states, from an ORCA 6.1.1 run.
+_ROOT_GRADIENT = """
+CIS-vectors being read from        ... job.cis
+ => Number of Vectors found: 4
+ => Orbital Window: 1...4 -> 5...23
+                    1...2 -> 3...23
+
+-------------
+DIPOLE MOMENT
+-------------
+
+Method             : TDA/CIS
+Type of density    : Electron Density
+Level              : Relaxed density
+State              :   2
+Multiplicity       :   3
+"""
+
+
+class TestGradientOfAnExcitedState(unittest.TestCase):
+    TEXT = (
+        " Multiplicity           Mult            ....    1\n"
+        + ORCA6_TDA.split("-" * 100)[0]
+    )
+
+    def test_the_orbital_window_is_not_a_transition(self):
+        for state in _tddft_data(self.TEXT + _ROOT_GRADIENT)["tddft"]:
+            self.assertEqual(len(state["transitions"]), 1, state)
+
+    def test_the_roots_multiplicity_is_not_the_ground_states(self):
+        self.assertEqual(_tddft_data(self.TEXT + _ROOT_GRADIENT)["mult"], 1)
+
+
+class TestSpinFlipFromAQuartet(unittest.TestCase):
+    """A real SF-TDA run of NO: its 2-Pi ground state is a degenerate pair."""
+
+    @classmethod
+    def setUpClass(cls):
+        path = os.path.join(
+            os.path.dirname(__file__),
+            "sample_outputs",
+            "real_outputs",
+            "no_sf_quartet.out",
+        )
+        with open(path, encoding="utf-8") as handle:
+            cls.text = handle.read()
+
+    def _check(self, text):
+        states = _tddft_data(text)["tddft"]
+        self.assertEqual(
+            [(s["state"], s["mult"], s["energy_ev"], s["osc"]) for s in states],
+            [
+                (3, 4, 6.957448, 0.000181940),
+                (4, 2, 8.204850, 0.011645752),
+                (5, 2, 8.205923, 0.011648324),
+                (6, 2, 8.854688, 0.015504801),
+            ],
+        )
+
+    def test_doublets_and_the_quartet_are_told_apart(self):
+        self._check(self.text)
+
+    def test_the_same_multiplicities_follow_from_s2_alone(self):
+        self._check(self.text.replace(" Mult 2", "").replace(" Mult 4", ""))
 
 
 def _tddft_data(text):

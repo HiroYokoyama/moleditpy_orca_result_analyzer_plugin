@@ -296,17 +296,21 @@ class _PropertyParsingMixin:
         under its own banner in the last NBO run; spin is then "alpha" or
         "beta". A closed-shell job has one range, the whole file, spin None.
         """
-        run = max((i for i, l in enumerate(self.lines) if _starts_nbo_run(l)), default=0)
-        banners = [
-            (i, match.group(1).lower())
-            for i in range(run, len(self.lines))
-            for match in [_NBO_SPIN_BANNER.match(self.lines[i])]
-            if match
-        ]
-        if not banners:
-            return [(None, 0, len(self.lines))]
-        ends = [i for i, _spin in banners[1:]] + [len(self.lines)]
-        return [(spin, i, end) for (i, spin), end in zip(banners, ends)]
+        runs = [i for i, line in enumerate(self.lines) if _starts_nbo_run(line)] or [0]
+        # A last run cut before its spin sets leaves those of the run before it.
+        for run, run_end in reversed(list(zip(runs, runs[1:] + [len(self.lines)]))):
+            banners = [
+                (i, match.group(1).lower())
+                for i in range(run, run_end)
+                for match in [_NBO_SPIN_BANNER.match(self.lines[i])]
+                if match
+            ]
+            if banners:
+                ends = [i for i, _spin in banners[1:]] + [run_end]
+                return [(spin, i, end) for (i, spin), end in zip(banners, ends)]
+            if self._last_with("NATURAL BOND ORBITALS (Summary)", run, run_end):
+                break
+        return [(None, 0, len(self.lines))]
 
     def _last_with(self, text, first, end):
         """Index of the last line in [first, end) containing *text*, or None."""
@@ -340,7 +344,9 @@ class _PropertyParsingMixin:
                 continue
             found = False
             for line in self.lines[start + 1 : end]:
-                if "NBO analysis completed" in line or (found and "Total Lewis" in line):
+                if "NBO analysis completed" in line or (
+                    found and "Total Lewis" in line
+                ):
                     break
                 m = pattern.match(line)
                 if not m:
@@ -552,9 +558,7 @@ class _PropertyParsingMixin:
             r"(Cor|Val|Ryd)\(\s*([^)]+)\)\s+(\d+\.\d+)(?:\s+(-?\d+\.\d+))?\s*$"
         )
         rows = []
-        start = _first_in_last_nbo_run(
-            self.lines, "natural atomic orbital occupancies"
-        )
+        start = _first_in_last_nbo_run(self.lines, "natural atomic orbital occupancies")
         if start is not None:
             gap = 0
             has_energy = True
@@ -695,9 +699,7 @@ class _PropertyParsingMixin:
         for orb in orbitals:
             orb["hybrids"] = []
         for spin, first, end in self._nbo_spin_ranges():
-            start = self._last_with(
-                "Bond orbital / Coefficients / Hybrids", first, end
-            )
+            start = self._last_with("Bond orbital / Coefficients / Hybrids", first, end)
             if start is None:
                 continue
             hybrids = self._nbo_hybrid_rows(start, end)
@@ -843,9 +845,7 @@ class _PropertyParsingMixin:
             elif "FRONTIER MOLECULAR ORBITAL POPULATION ANALYSIS" in uu:
                 fmo_start = i
 
-        def parse_standard_block(
-            start_idx, header_lines=2, spin=False, mbis=False
-        ):
+        def parse_standard_block(start_idx, header_lines=2, spin=False, mbis=False):
             res = []
             if start_idx == -1:
                 return res

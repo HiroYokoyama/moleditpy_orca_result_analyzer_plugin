@@ -66,7 +66,9 @@ class TestOrca5CdSpectrum(unittest.TestCase):
     """ORCA 5 titles the length-gauge CD table plain "CD SPECTRUM"."""
 
     def test_length_gauge_rotatory_strengths_are_read(self):
-        states = {s["state"]: s for s in _parse(_read("benzene-opt-vex_5.out"))["tddft"]}
+        states = {
+            s["state"]: s for s in _parse(_read("benzene-opt-vex_5.out"))["tddft"]
+        }
         self.assertAlmostEqual(states[3]["rot_len"], -0.00020)
         self.assertAlmostEqual(states[3]["rotatory_strength"], -0.00020)
         self.assertAlmostEqual(states[4]["rot_len"], 0.00005)
@@ -260,7 +262,6 @@ class TestQuasiRestrictedOrbitals(unittest.TestCase):
         )
 
 
-
 class OpenShellNboTables(unittest.TestCase):
     """A UKS CH3 radical: NBO prints a total, an alpha and a beta analysis."""
 
@@ -281,7 +282,9 @@ class OpenShellNboTables(unittest.TestCase):
         orbitals = self.data["nbo_orbitals"]
         self.assertEqual(len(orbitals), 58)
         lone = [o for o in orbitals if o["type"] == "LP"]
-        self.assertEqual([(o["spin"], o["energy"]) for o in lone], [("alpha", -0.22738)])
+        self.assertEqual(
+            [(o["spin"], o["energy"]) for o in lone], [("alpha", -0.22738)]
+        )
         bond = next(o for o in orbitals if o["spin"] == "beta" and o["type"] == "BD")
         self.assertEqual((bond["occupancy"], bond["energy"]), (0.99973, -0.48218))
 
@@ -304,9 +307,31 @@ class OpenShellNboTables(unittest.TestCase):
         self.assertEqual((alpha["spin"], alpha["lewis"]), ("alpha", 4.99762))
         self.assertEqual((beta["spin"], beta["lewis"]), ("beta", 3.99915))
 
+    def test_a_last_run_cut_before_its_spin_sets_keeps_the_run_before(self):
+        text = _read("real_outputs/methyl_nbo_open.out")
+        start = text.index("N A T U R A L   A T O M I C")
+        cut = text[start : text.index("Alpha spin orbitals")].rsplit("\n", 2)[0]
+        data = _parse(text + cut)
+        spins = [o.get("spin") for o in data["nbo_orbitals"]]
+        self.assertEqual((spins.count("alpha"), spins.count("beta")), (29, 29))
+        self.assertEqual(data["nbo_totals"]["spin"], "alpha")
+        self.assertEqual(data["nbo_totals_beta"]["lewis"], 3.99915)
+
+    def test_the_last_of_several_runs_is_used_for_both_spin_sets(self):
+        text = _read("real_outputs/methyl_nbo_open.out")
+        start = text.index("N A T U R A L   A T O M I C")
+        run = text[start : text.index("NBO analysis completed")]
+        older = run.replace("0.99997", "0.90000").replace("-0.48671", "-0.40000")
+        data = _parse(text[:start] + older + text[start:])
+        cores = [o["occupancy"] for o in data["nbo_orbitals"] if o["type"] == "CR"]
+        self.assertEqual(cores, [0.99997, 0.99997])
+        self.assertEqual(data["nbo_population"][0]["charge"], -0.48671)
+
     def test_the_spin_density_is_not_an_orbital_energy(self):
         nao = self.data["nbo_nao"][1]
-        self.assertEqual((nao["ao"], nao["occupancy"], nao["energy"]), ("2s", 1.20162, None))
+        self.assertEqual(
+            (nao["ao"], nao["occupancy"], nao["energy"]), ("2s", 1.20162, None)
+        )
 
     def test_a_closed_shell_run_has_no_spin_sets(self):
         data = _parse(_read("nbo-test.out"))
@@ -322,6 +347,28 @@ class CasscfRun(unittest.TestCase):
     def test_the_multiplicity_is_not_the_property_blocks_minus_one(self):
         self.assertIn("Multiplicity       :  -1", self.text)
         self.assertEqual(_parse(self.text)["mult"], 1)
+
+    def test_the_last_averaged_block_does_not_set_the_multiplicity(self):
+        # ORCA lists the blocks from high to low, so the singlet comes last.
+        text = _read("real_outputs/h2co_nevpt2.out")
+        self.assertEqual(_parse(text)["mult"], 1)
+        scf = "Multiplicity           Mult            ....    "
+        self.assertEqual(_parse(text.replace(scf + "1", scf + "3"))["mult"], 3)
+
+    def test_a_nevpt2_run_shows_the_nevpt2_energies(self):
+        data = _parse(_read("real_outputs/h2co_nevpt2.out"))
+        # The mean over the four averaged states, as ORCA's final energy.
+        self.assertEqual(data["scf_energy"], -113.956523665943)
+        states = [(s["state"], s["mult"], s["energy_ev"]) for s in data["tddft"]]
+        self.assertEqual(states, [(1, 1, 4.277542)])
+
+    def test_a_single_block_sets_the_multiplicity(self):
+        text = _read("real_outputs/h2co_casscf.out")
+        text = text.replace(
+            "multiplicity blocks       ...    2", "multiplicity blocks       ...    1"
+        )
+        text = text[: text.index("BLOCK  1 WEIGHT")]
+        self.assertEqual(_parse(text)["mult"], 3)
 
     def test_a_converged_casscf_is_converged(self):
         self.assertTrue(_parse(self.text)["converged"])
@@ -354,6 +401,15 @@ class RelaxedScanOverTwoCoordinates(unittest.TestCase):
             [(1.35, 90.0), (1.35, 110.0), (1.35, 130.0), (1.45, 90.0)],
         )
 
+    def test_a_simultaneous_scan_changes_both_at_once(self):
+        points = self._points(_parse(_read("real_outputs/h2o2_simul_scan.out")))
+        self.assertEqual(
+            [(p["scan_coord"], p["scan_coord2"]) for p in points],
+            [(1.35, 90.0), (1.45, 110.0), (1.55, 130.0)],
+        )
+        for point, energy in zip(points, (-149.83520721, -149.83388542, -149.82012232)):
+            self.assertAlmostEqual(point["energy"], energy, places=8)
+
     def test_a_scan_over_one_coordinate_has_no_second(self):
         steps = _parse(_read("ethane-scan.out"))["scan_steps"]
         self.assertTrue(any(s.get("scan_coord") is not None for s in steps))
@@ -383,8 +439,10 @@ class XtbEnergies(unittest.TestCase):
             "         :: total energy              -0.981983694971 Eh    ::\n"
             "FINAL SINGLE POINT ENERGY        -0.981983690000\n"
         )
-        with self.assertNoLogs() if hasattr(self, "assertNoLogs") else (
-            contextlib.nullcontext()
+        with (
+            self.assertNoLogs()
+            if hasattr(self, "assertNoLogs")
+            else (contextlib.nullcontext())
         ):
             steps = _parse(text)["scan_steps"]
         self.assertEqual(steps[0]["energy"], -0.98198369)

@@ -23,13 +23,15 @@ Checked against 60 real outputs of ORCA 6.1.1 and 7.0.0 run for this release.
 ### Wrong results
 
 - (up to 6.3.0) NBO results of open-shell jobs. The population table showed the alpha electrons only, as if they were the whole atom (carbon in CH3: charge -0.786 instead of -0.487). The orbitals, hybrids and E(2) interactions were the beta set's only, so the singly occupied orbital of a radical was missing. The NAO table showed the spin density as an energy. The NBO charges in the charge window were right. Reopen such outputs and redo tables taken from them.
-- (up to 6.3.0) Spin-flip TD-DFT (`sf true`). All states were labelled with the multiplicity of the high-spin reference, their energies counted from that reference, and their intensities read 0. States now have the multiplicity, energy and intensity of ORCA's spectrum, which counts from the lowest spin-flip state. Redo spectra of such jobs.
+- (up to 6.3.0) Spin-flip TD-DFT (`sf true`). All states were labelled with the multiplicity of the high-spin reference, their energies counted from that reference, and their intensities read 0. States now have the multiplicity, energy and intensity of ORCA's spectrum, which counts from the lowest spin-flip state. ORCA 6.0 and older print no multiplicity for them; it is then estimated from `<S**2>`. Redo spectra of such jobs.
 - (up to 6.3.0) A scan over two coordinates was plotted against the first one only, so that points of different geometry lay on top of each other.
-- (up to 6.3.0) CASSCF jobs showed a multiplicity of -1 and "Converged: No" although the calculation had converged.
+- (up to 6.3.0) CASSCF jobs showed a multiplicity of -1 and "Converged: No" although the calculation had converged. Averaging over several multiplicities, outputs without that -1 showed the one listed last; the input's is shown now.
 
 ### Fixed
 
+- After the gradient of a TD-DFT state, `Orbital Window` is no longer listed as a transition of the last state, and the multiplicity of that excited state no longer replaces the molecule's.
 - Opening an xTB optimization no longer writes a warning for every step.
+- Trajectory window: switching between scan points and the full trajectory with the log scale on raised an error, and on the log scale the lowest point had no mark.
 
 ## 6.3.0 — 2026-12-22
 

@@ -32,6 +32,8 @@ _RAW = r"""
                                        INPUT FILE
 ================================================================================
 |  1> %moinp "/home/someone/start.gbw"
+|  2> %moinp "C:\Users\Some One\start.gbw"
+|  3> # copied from 192.168.0.12
 FINAL SINGLE POINT ENERGY       -76.000000000000
              N A T U R A L   A T O M I C   O R B I T A L   A N D
           N A T U R A L   B O N D   O R B I T A L   A N A L Y S I S
@@ -68,11 +70,9 @@ class TestSanitizer(unittest.TestCase):
         clean = _load_tool().sanitize(_RAW)
         for label, pattern in _FORBIDDEN.items():
             with self.subTest(kind=label):
-                self.assertIsNotNone(
-                    pattern.search(_RAW) or label in ("Windows path", "address")
-                )
+                self.assertIsNotNone(pattern.search(_RAW))
                 self.assertIsNone(pattern.search(clean))
-        for word in ("Author", "someone", "Someone", "Person", "4242"):
+        for word in ("Author", "someone", "Someone", "Some", "One", "Person", "4242"):
             self.assertNotIn(word, clean)
         self.assertIn("Program Version 6.1.1", clean)
         self.assertIn("FINAL SINGLE POINT ENERGY       -76.000000000000", clean)

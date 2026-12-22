@@ -13,7 +13,10 @@ _XYZ_NUMBER = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?"
 _SCAN_COORDINATE = re.compile(
     r"^\s*\*\s*(\w+)\s*\(([\d,\s]+)\)\s*:\s*(-?\d+\.\d+)\s*\*\s*$"
 )
-_CASSCF_CONVERGED = re.compile(r"CAS-SCF (?:GRADIENT|ENERGY) HAS CONVERGED")
+_CASSCF_CONVERGED = re.compile(r"CAS-SCF (?:GRADIENT|ENERGY)\s+HAS CONVERGED")
+_CASSCF_BLOCKS = re.compile(r"NUMBER OF MULTIPLICITY BLOCKS\s*\.+\s*(\d+)")
+_PROPERTY_STATE = re.compile(r"\s*State\s+:\s+[1-9]")
+_CASSCF_BLOCK_MULT = re.compile(r"MULTIPLICITY\s+\.{3}\s+\d+$")
 #: The SCF table's total; xTB's ":: total energy ... ::" box has no such colon.
 _TOTAL_ENERGY = re.compile(r"TOTAL ENERGY\s*:\s*-?\d.*\bEH\b")
 
@@ -223,6 +226,7 @@ class _StructureParsingMixin:
         # The last SCF and the last optimization cycle decide, not any before them.
         scf_ok = False
         opt_pending = False
+        casscf_blocks = 1
         for i, line in enumerate(self.lines):
             if "Program Version" in line:
                 try:
@@ -256,7 +260,16 @@ class _StructureParsingMixin:
                 except (KeyError, IndexError, TypeError, ValueError) as e:
                     logging.debug("Not the charge line: %r (%s)", line.strip(), e)
 
-            if "MULTIPLICITY" in uu:
+            blocks = _CASSCF_BLOCKS.match(uu)
+            if blocks:
+                casscf_blocks = int(blocks.group(1))
+            elif casscf_blocks > 1 and _CASSCF_BLOCK_MULT.match(uu):
+                pass  # An average over several multiplicities keeps the input's.
+            elif uu.startswith("MULTIPLICITY") and _PROPERTY_STATE.match(
+                self.lines[i - 1]
+            ):
+                pass  # The multiplicity of an excited state's density.
+            elif "MULTIPLICITY" in uu:
                 try:
                     parts = line.split()
                     val = int(parts[-1])
@@ -566,9 +579,7 @@ class _StructureParsingMixin:
                             break
 
                         parts = l_row.split()
-                        if len(parts) >= 3 and (
-                            parts[0].isdigit() or parts[0] == "TS"
-                        ):
+                        if len(parts) >= 3 and (parts[0].isdigit() or parts[0] == "TS"):
                             try:
                                 is_ts = parts[0] == "TS"
                                 # The TS follows the image it was climbed from.

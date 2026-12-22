@@ -14,11 +14,17 @@ Usage: python tools/sanitize_orca_output.py [--compact] INPUT OUTPUT
 import re
 import sys
 
-_WINDOWS_PATH = re.compile(r"[A-Za-z]:\\[^\s\"]*")
+_WINDOWS_PATH = re.compile(r"(?:[A-Za-z]:\\|\\\\\w)(?:[^\"\n]*(?=\")|[^\s\"]*)")
 _UNIX_PATH = re.compile(
-    r"(?:~|/(?:home|Users|mnt|scratch|work|tmp|data|media|opt))/[^\s\"]*"
+    r"(?:~|/(?:home|Users|mnt|scratch|work|tmp|data|media|opt|root|export))/"
+    r"(?:[^\"\n]*(?=\")|[^\s\"]*)"
 )
-_HEADER_FIELD = re.compile(r"^(\s*\* (?:Starting time|Host name|Process ID|Working dir\.):\s+)\S.*$")
+_PRIVATE_ADDRESS = re.compile(
+    r"\b(?:10\.\d+|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+\b"
+)
+_HEADER_FIELD = re.compile(
+    r"^(\s*\* (?:Starting time|Host name|Process ID|Working dir\.):\s+)\S.*$"
+)
 _NBO_LICENSEE = re.compile(r"^(\s*\*{5,}) .+? (\*{5,})\s*$")
 _NBO_BANNER = "N A T U R A L   B O N D"
 _VERSION = re.compile(r"^\s*Program Version\s+\d")
@@ -93,6 +99,7 @@ def sanitize(text, compact=False):
         line = _HEADER_FIELD.sub(r"\1REMOVED", line)
         line = _WINDOWS_PATH.sub("PATH", line)
         line = _UNIX_PATH.sub("PATH", line)
+        line = _PRIVATE_ADDRESS.sub("ADDRESS", line)
         out.append(line.rstrip())
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)) + "\n"
 
