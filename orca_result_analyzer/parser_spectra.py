@@ -770,8 +770,9 @@ class _SpectraParsingMixin:
         # 2. IR Spectrum
         ir_start = -1
         for i in after_freqs:
-            if "IR SPECTRUM" in self.lines[i].upper():
+            if self.lines[i].strip().upper() == "IR SPECTRUM":
                 ir_start = i
+                break
 
         has_ir = ir_start != -1
         if has_ir:
@@ -805,8 +806,9 @@ class _SpectraParsingMixin:
         # 3. Raman
         raman_start = -1
         for i in after_freqs:
-            if "RAMAN SPECTRUM" in self.lines[i].upper():
+            if self.lines[i].strip().upper() == "RAMAN SPECTRUM":
                 raman_start = i
+                break
 
         has_raman = raman_start != -1
         if has_raman:
@@ -849,8 +851,9 @@ class _SpectraParsingMixin:
         # 4. Normal Modes
         modes_start = -1
         for i in after_freqs:
-            if "NORMAL MODES" in self.lines[i].upper():
+            if self.lines[i].strip().upper() == "NORMAL MODES":
                 modes_start = i
+                break
 
         if modes_start != -1 and self.data["atoms"]:
             n_atoms = len(self.data["atoms"])

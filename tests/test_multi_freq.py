@@ -178,6 +178,39 @@ class TestMultiFrequencyBlocks(unittest.TestCase):
         self.assertEqual(parser.data["frequency_sets"], [])
         self.assertEqual(parser.data["frequencies"], [])
 
+    def test_real_orca7_recalc_hess_1_output(self):
+        import os
+
+        path = os.path.join(
+            os.path.dirname(__file__),
+            "sample_outputs",
+            "water_recalc_hess_orca7.out",
+        )
+        with open(path, encoding="utf-8") as fh:
+            content = fh.read()
+        parser = OrcaParser()
+        parser.load_from_memory(content)
+
+        sets = parser.data["frequency_sets"]
+        self.assertEqual(len(sets), 6)
+        self.assertEqual(sets[0]["label"], "#1: Opt Cycle 1 (0 imag)")
+        self.assertEqual(sets[4]["label"], "#5: Opt Cycle 5 (0 imag)")
+        self.assertEqual(sets[5]["label"], "#6: Final Freq (0 imag)")
+
+        # Every intermediate Recalc_Hess 1 block keeps its own vectors, IR and geometry
+        for s in sets:
+            self.assertEqual(len(s["frequencies"]), 9)
+            self.assertTrue(s["has_ir"])
+            self.assertEqual(len(s["frequencies"][6]["vector"]), 3)
+            self.assertEqual(len(s["coords"]), 3)
+
+        # Geometries and IR intensities genuinely evolve across cycles
+        self.assertAlmostEqual(sets[0]["coords"][1][1], 0.9, places=3)
+        self.assertAlmostEqual(sets[-1]["coords"][1][1], 0.7547, places=3)
+        self.assertAlmostEqual(sets[0]["frequencies"][6]["ir"], 69.05, places=1)
+        self.assertAlmostEqual(sets[-1]["frequencies"][6]["ir"], 110.08, places=1)
+        self.assertIs(parser.data["frequencies"], sets[-1]["frequencies"])
+
 
 if __name__ == "__main__":
     unittest.main()
