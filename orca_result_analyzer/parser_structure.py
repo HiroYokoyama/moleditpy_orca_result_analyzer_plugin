@@ -9,6 +9,12 @@ import math
 
 _XYZ_NUMBER = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?"
 
+#: Cycle banner; the max-cycles warning also ends "... number of optimization cycles".
+_OPT_CYCLE = re.compile(r"OPTIMIZATION CYCLE\s+(\d+)")
+
+#: First line of ORCA's warning after the last allowed cycle.
+_OPT_FAILED = "OPTIMIZATION DID NOT CONVERGE"
+
 #: An NEB, NEB-CI, NEB-TS or ZOOM-NEB keyword in the echoed "!" input line.
 _NEB_KEYWORD = re.compile(r"^\|\s*\d+>\s*!.*\bNEB\b", re.IGNORECASE)
 
@@ -193,6 +199,9 @@ class _StructureParsingMixin:
     def parse_basic(self):
         """Parse basic info: SCF Energy, Convergence, Geometry."""
         nuclear_charges = []
+        # The last SCF and the last optimization cycle decide, not any before them.
+        scf_ok = False
+        opt_pending = False
         for i, line in enumerate(self.lines):
             if "Program Version" in line:
                 try:
@@ -233,12 +242,16 @@ class _StructureParsingMixin:
                     self.data["mult"] = val
                 except (KeyError, IndexError, TypeError, ValueError) as e:
                     logging.debug("Not the multiplicity line: %r (%s)", line.strip(), e)
-            if (
-                "SCF CONVERGED" in uu
-                or "OPTIMIZATION CONVERGED" in uu
-                or "HURRAY" in uu
-            ):
-                self.data["converged"] = True
+            if "SCF CONVERGED" in uu:
+                scf_ok = True
+            elif "SCF NOT CONVERGED" in uu:
+                scf_ok = False
+            elif "OPTIMIZATION CONVERGED" in uu or "HURRAY" in uu:
+                scf_ok = True
+                opt_pending = False
+            elif _OPT_CYCLE.search(uu) or _OPT_FAILED in uu:
+                opt_pending = True
+            self.data["converged"] = scf_ok and not opt_pending
 
             if "RELAXED SURFACE SCAN" in uu:
                 self.data["is_scan"] = True
@@ -689,18 +702,15 @@ class _StructureParsingMixin:
                         }
                     )
 
-            elif "OPTIMIZATION CYCLE" in uu_line:
-                cycle_idx = 0
-                match = re.search(r"CYCLE\s+(\d+)", uu_line)
-                if match:
-                    cycle_idx = int(match.group(1))
+            elif _OPT_CYCLE.search(uu_line):
+                cycle_idx = int(_OPT_CYCLE.search(uu_line).group(1))
 
                 # Find next cycle to bound search
                 next_marker = len(self.lines)
                 for m in range(i + 1, len(self.lines)):
                     uu_m = self.lines[m].upper()
                     # Termination markers
-                    if "OPTIMIZATION CYCLE" in uu_m:
+                    if _OPT_CYCLE.search(uu_m) or _OPT_FAILED in uu_m:
                         next_marker = m
                         break
                     if (

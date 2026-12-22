@@ -18,6 +18,7 @@ import sys
 import json
 import math
 import tempfile
+import types
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -786,6 +787,54 @@ class TestOpenSpectrum(_FreqCase):
         self.dlg.open_spectrum()
         self.assertAlmostEqual(self.dlg.spectrum_win.scaling_a, 0.9)
         self.assertAlmostEqual(self.dlg.spectrum_win.scaling_b, 1.0)
+
+
+class TestManualDisplacementPlayback(_FreqCase):
+    def test_play_stays_disabled_when_another_mode_is_selected(self):
+        self.dlg.chk_manual_displ.setChecked(True)
+        self.dlg.toggle_manual_displacement(True)
+        self.dlg.on_mode_selected(_FakeTreeItem(["7"]), None)
+        self.assertFalse(self.dlg.btn_play.isEnabled())
+
+    def test_play_is_enabled_again_after_a_normal_stop(self):
+        self.dlg.stop_animation()
+        self.assertTrue(self.dlg.btn_play.isEnabled())
+
+
+class TestGifExport(_FreqCase):
+    def _export(self, on_events):
+        accepted = F.QDialog.DialogCode.Accepted
+        geometry = types.ModuleType("rdkit.Geometry")
+        geometry.Point3D = lambda x, y, z: (x, y, z)
+        app, encode = MagicMock(), MagicMock()
+        app.processEvents.side_effect = on_events
+        self.dlg.current_mode_idx = 7
+        self.conf.SetAtomPosition.reset_mock()
+        with patch.object(
+            F.QDialog, "exec", lambda *_a: accepted, create=True
+        ), patch.object(
+            F.QFileDialog,
+            "getSaveFileName",
+            return_value=(os.path.join(self.tmp, "mode.gif"), ""),
+            create=True,
+        ), patch.object(F, "QApplication", app), patch.object(
+            F, "HAS_PIL", True
+        ), patch.object(F, "Image", MagicMock()), patch.object(
+            F, "encode_frames_to_gif", encode
+        ), patch.dict(sys.modules, {"rdkit.Geometry": geometry}):
+            self.dlg.save_gif()
+        return encode
+
+    def test_one_cycle_of_the_mode_is_encoded(self):
+        encode = self._export(lambda: None)
+        self.assertEqual(len(encode.call_args[0][0]), 20)
+        self.assertFalse(self.dlg._gif_saving)
+
+    def test_closing_during_the_export_stops_it(self):
+        encode = self._export(lambda: self.dlg.closeEvent(MagicMock()))
+        encode.assert_not_called()
+        self.assertFalse(self.dlg._gif_saving)
+        self.assertFalse(self.dlg.is_playing)
 
 
 if __name__ == "__main__":
