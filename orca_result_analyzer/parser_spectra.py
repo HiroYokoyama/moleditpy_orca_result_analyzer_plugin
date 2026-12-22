@@ -10,6 +10,9 @@ from .parser_structure import final_energy
 #: often numerical noise (methyl rotors, grid, loose convergence), but not always.
 IMAGINARY_FREQ_THRESHOLD = 10.0
 
+#: "7a ->   8b  : ..."; a gradient run also prints "=> Orbital Window: 1...4 -> 5...23".
+_TRANSITION = re.compile(r"\d+[ab]?\s*->\s*\d+[ab]?\s*:")
+
 
 def classify_imaginary(freqs):
     """Every negative frequency, as ORCA flags ***imaginary mode*** and cclib reports it; and the soft ones."""
@@ -29,6 +32,13 @@ def format_imaginary(imaginary, soft):
             " (may be numerical noise; check the mode)"
         )
     return text
+
+
+def _nearest_multiplicity(s2, reference):
+    """Multiplicity whose <S**2> spin is nearest, of the reference's parity."""
+    unpaired = (1.0 + 4.0 * s2) ** 0.5 - 1.0
+    parity = (reference - 1) % 2
+    return 2 * round((unpaired - parity) / 2) + parity + 1
 
 
 class _SpectraParsingMixin:
@@ -219,6 +229,9 @@ class _SpectraParsingMixin:
         - Handles '0-1A -> 1-1A' transition lines and auto-calculates eV from nm.
         - Every state carries 'mult'; states of another multiplicity than the
           ground state (triplets of a closed-shell run) keep zero strengths.
+        - Spin-flip states carry 'spin_flip' and are excitations from the lowest
+          spin-flip state, as in ORCA's spectrum, not from the high-spin reference.
+          That state, and any degenerate with it (zero energy), is not listed.
         """
         self.data["tddft"] = []
         states_dict = {}  # (mult, state_id) -> dict
@@ -268,6 +281,7 @@ class _SpectraParsingMixin:
         # An unrestricted run's Mult comes from its contaminated <S**2>, so its
         # states are all listed whatever it says.
         unrestricted = bool(singlet_heads) and "SINGLETS" not in self.lines[run_start]
+        spin_flip = unrestricted and self.lines[run_start].strip().startswith("SF-")
         for i in range(run_start, len(self.lines)):
             line = self.lines[i]
             line_strip = line.strip()
@@ -294,11 +308,16 @@ class _SpectraParsingMixin:
                 try:
                     current_state_id = int(match_state.group(1))
                     match_mult = re.search(r"\bMULT\s+(\d+)", line_upper)
-                    current_mult = (
-                        int(match_mult.group(1))
-                        if match_mult and not unrestricted
-                        else block_mult
-                    )
+                    match_s2 = re.search(r"<S\*\*2>\s*=\s*(\d+\.\d+)", line_upper)
+                    if match_mult and (spin_flip or not unrestricted):
+                        current_mult = int(match_mult.group(1))
+                    elif spin_flip and match_s2:
+                        # ORCA 6.0 and older print no Mult here.
+                        current_mult = _nearest_multiplicity(
+                            float(match_s2.group(1)), ground_mult
+                        )
+                    else:
+                        current_mult = block_mult
                     state_entry = get_state(current_state_id, current_mult)
 
                     # Extract Energies
@@ -320,7 +339,7 @@ class _SpectraParsingMixin:
             elif current_state_id != -1:
                 if "-------" in line or "SPECTRUM" in line_upper:
                     pass
-                elif "->" in line and ":" in line:
+                elif _TRANSITION.match(line_strip):
                     parts = line_strip.split(":")
                     if len(parts) >= 2:
                         trans_desc = parts[0].strip()
@@ -329,6 +348,15 @@ class _SpectraParsingMixin:
                         entry = get_state(current_state_id, current_mult)
                         if t_str not in entry["transitions"]:
                             entry["transitions"].append(t_str)
+
+        if spin_flip:
+            self._refer_to_spin_flip_ground_state(states_dict)
+
+        def table_state(idx, mult):
+            # Spin-flip states share one numbering, whatever multiplicity a row has.
+            if spin_flip:
+                mult = next((m for m, known in states_dict if known == idx), mult)
+            return get_state(idx, mult)
 
         # -------------------------------------------------------------------------
         # PASS 2: Parse Summary Tables (All Gauges)
@@ -416,7 +444,9 @@ class _SpectraParsingMixin:
                             row_mult = int(dst.group(1)) if dst else ground_mult
                             if src and dst and src.group(1) != dst.group(1):
                                 match = None
-                                if unrestricted:
+                                if spin_flip:
+                                    match = re.search(r"^(\d+)", target_state_str)
+                                elif unrestricted:
                                     # Accept the row only for the state it names.
                                     match = re.search(r"^(\d+)", target_state_str)
                                     row_mult = ground_mult
@@ -424,13 +454,16 @@ class _SpectraParsingMixin:
                                         (ground_mult, int(match.group(1)))
                                     )
                                     ev = float(parts[arrow_idx + 2])
-                                    if not known or abs(known["energy_ev"] - ev) > 0.002:
+                                    if (
+                                        not known
+                                        or abs(known["energy_ev"] - ev) > 0.002
+                                    ):
                                         match = None
                             else:
                                 match = re.search(r"^(\d+)", target_state_str)
                             if match:
                                 s_id = int(match.group(1))
-                                entry = get_state(s_id, row_mult)
+                                entry = table_state(s_id, row_mult)
 
                                 # 2. Values (intensity)
                                 entry[data_key] = float(parts[arrow_idx + 5])
@@ -484,7 +517,7 @@ class _SpectraParsingMixin:
                 elif len(parts) >= 4 and parts[0].isdigit():
                     try:
                         s_id = int(parts[0])
-                        entry = get_state(s_id, ground_mult)
+                        entry = table_state(s_id, ground_mult)
 
                         entry[data_key] = float(parts[3])
 
@@ -578,6 +611,20 @@ class _SpectraParsingMixin:
         valid_items.sort(key=lambda x: x["energy_ev"])
 
         self.data["tddft"] = valid_items
+
+    @staticmethod
+    def _refer_to_spin_flip_ground_state(states):
+        """Drop spin-flip state 1 and count the other states' energies from it."""
+        lowest = next((key for key in states if key[1] == 1), None)
+        if lowest is None:
+            return
+        origin = states.pop(lowest)
+        for state in states.values():
+            state["spin_flip"] = True
+            state["energy_cm"] -= origin["energy_cm"]
+            # The eV column has only three decimals.
+            state["energy_ev"] = state["energy_cm"] / 8065.54425
+            state["energy_nm"] = 1e7 / state["energy_cm"] if state["energy_cm"] else 0.0
 
     def parse_thermal(self):
         """Extract the thermochemistry block (enthalpy, entropy, free energy) into self.data."""
@@ -962,9 +1009,7 @@ class _SpectraParsingMixin:
         frequency_sets = []
 
         for idx, freq_start in enumerate(freq_starts):
-            block_end = (
-                freq_starts[idx + 1] if idx + 1 < total else len(self.lines)
-            )
+            block_end = freq_starts[idx + 1] if idx + 1 < total else len(self.lines)
             modes, has_ir, has_raman = self._parse_frequency_block(
                 freq_start, block_end
             )

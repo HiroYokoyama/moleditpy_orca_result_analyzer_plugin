@@ -1514,7 +1514,7 @@ class OrcaResultAnalyzerDialog(QDialog):
         excitations = [
             s
             for s in self.parser.data.get("tddft", [])
-            if s.get("mult", ground_mult) == ground_mult
+            if s.get("spin_flip") or s.get("mult", ground_mult) == ground_mult
         ]
         if not excitations:
             QMessageBox.warning(

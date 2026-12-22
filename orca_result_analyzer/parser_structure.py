@@ -9,6 +9,17 @@ import math
 
 _XYZ_NUMBER = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?"
 
+#: One scanned coordinate in the box that opens a scan step.
+_SCAN_COORDINATE = re.compile(
+    r"^\s*\*\s*(\w+)\s*\(([\d,\s]+)\)\s*:\s*(-?\d+\.\d+)\s*\*\s*$"
+)
+_CASSCF_CONVERGED = re.compile(r"CAS-SCF (?:GRADIENT|ENERGY)\s+HAS CONVERGED")
+_CASSCF_BLOCKS = re.compile(r"NUMBER OF MULTIPLICITY BLOCKS\s*\.+\s*(\d+)")
+_PROPERTY_STATE = re.compile(r"\s*State\s+:\s+[1-9]")
+_CASSCF_BLOCK_MULT = re.compile(r"MULTIPLICITY\s+\.{3}\s+\d+$")
+#: The SCF table's total; xTB's ":: total energy ... ::" box has no such colon.
+_TOTAL_ENERGY = re.compile(r"TOTAL ENERGY\s*:\s*-?\d.*\bEH\b")
+
 #: Cycle banner; the max-cycles warning also ends "... number of optimization cycles".
 _OPT_CYCLE = re.compile(r"OPTIMIZATION CYCLE\s+(\d+)")
 
@@ -215,6 +226,7 @@ class _StructureParsingMixin:
         # The last SCF and the last optimization cycle decide, not any before them.
         scf_ok = False
         opt_pending = False
+        casscf_blocks = 1
         for i, line in enumerate(self.lines):
             if "Program Version" in line:
                 try:
@@ -248,14 +260,25 @@ class _StructureParsingMixin:
                 except (KeyError, IndexError, TypeError, ValueError) as e:
                     logging.debug("Not the charge line: %r (%s)", line.strip(), e)
 
-            if "MULTIPLICITY" in uu:
+            blocks = _CASSCF_BLOCKS.match(uu)
+            if blocks:
+                casscf_blocks = int(blocks.group(1))
+            elif casscf_blocks > 1 and _CASSCF_BLOCK_MULT.match(uu):
+                pass  # An average over several multiplicities keeps the input's.
+            elif uu.startswith("MULTIPLICITY") and _PROPERTY_STATE.match(
+                self.lines[i - 1]
+            ):
+                pass  # The multiplicity of an excited state's density.
+            elif "MULTIPLICITY" in uu:
                 try:
                     parts = line.split()
                     val = int(parts[-1])
-                    self.data["mult"] = val
+                    # A CASSCF property block reports "Multiplicity : -1".
+                    if val > 0:
+                        self.data["mult"] = val
                 except (KeyError, IndexError, TypeError, ValueError) as e:
                     logging.debug("Not the multiplicity line: %r (%s)", line.strip(), e)
-            if "SCF CONVERGED" in uu:
+            if "SCF CONVERGED" in uu or _CASSCF_CONVERGED.search(uu):
                 scf_ok = True
             elif "SCF NOT CONVERGED" in uu:
                 scf_ok = False
@@ -556,9 +579,7 @@ class _StructureParsingMixin:
                             break
 
                         parts = l_row.split()
-                        if len(parts) >= 3 and (
-                            parts[0].isdigit() or parts[0] == "TS"
-                        ):
+                        if len(parts) >= 3 and (parts[0].isdigit() or parts[0] == "TS"):
                             try:
                                 is_ts = parts[0] == "TS"
                                 # The TS follows the image it was climbed from.
@@ -634,7 +655,7 @@ class _StructureParsingMixin:
                                 step_idx,
                                 e,
                             )
-                    elif "TOTAL ENERGY" in uu and ":" in uu and "EH" in uu:
+                    elif _TOTAL_ENERGY.match(uu):
                         # For ORCA 6: Total Energy       :        -79.79102291629319 Eh
                         try:
                             parts = self.lines[k].split(":")
@@ -760,7 +781,7 @@ class _StructureParsingMixin:
                                 cycle_idx,
                                 e,
                             )
-                    elif "TOTAL ENERGY" in uu and ":" in uu and "EH" in uu:
+                    elif _TOTAL_ENERGY.match(uu):
                         try:
                             parts = self.lines[k].split(":")
                             en = float(parts[1].split()[0])
@@ -1007,6 +1028,40 @@ class _StructureParsingMixin:
             # Set the last one as the default "gradients"
             self.data["gradients"] = self.data["all_gradients"][-1]["grads"]
 
+    def _scan_step_headers(self):
+        """(coordinate labels, their values per point) from the scan-step boxes."""
+        labels, points = (), []
+        for i, line in enumerate(self.lines):
+            if "RELAXED SURFACE SCAN STEP" not in line.upper():
+                continue
+            rows = []
+            for row in self.lines[i + 1 : i + 8]:
+                match = _SCAN_COORDINATE.match(row)
+                if match:
+                    rows.append(match)
+                elif rows:
+                    break
+            if not rows:
+                continue
+            labels = tuple(
+                f"{m.group(1)} ({'-'.join(re.findall(r'[0-9]+', m.group(2)))})"
+                for m in rows
+            )
+            point = {"coord": float(rows[0].group(3))}
+            if len(rows) == 2:
+                point["coord2"] = float(rows[1].group(3))
+            points.append(point)
+        return labels, points
+
+    @staticmethod
+    def _set_scan_position(step, point, labels):
+        """Give *step* the coordinate(s) of its scan point."""
+        step["scan_coord"] = point["coord"]
+        if "coord2" in point:
+            step["scan_coord2"] = point["coord2"]
+            if len(labels) == 2:
+                step["scan_labels"] = labels
+
     def parse_scan_results_table(self):
         """
         Parses the specific 1D scan summary table from the ORCA output.
@@ -1018,8 +1073,12 @@ class _StructureParsingMixin:
                 data_start = len(self.lines) - 1 - i + 1
                 break
 
+        labels, header_vals = self._scan_step_headers()
         if data_start == -1:
-            return
+            # A scan still running, or cut short, has no table yet.
+            if not header_vals or not self.data.get("scan_steps"):
+                return
+            data_start = len(self.lines)
 
         table_vals = []
         for i in range(data_start, len(self.lines)):
@@ -1033,14 +1092,16 @@ class _StructureParsingMixin:
             parts = line.split()
             if len(parts) >= 2:
                 try:
-                    coord = float(parts[0])
-                    en = float(parts[-1])
-                    table_vals.append({"coord": coord, "energy": en})
+                    row = {"coord": float(parts[0]), "energy": float(parts[-1])}
+                    if len(parts) == 3:
+                        row["coord2"] = float(parts[1])
+                    table_vals.append(row)
                 except (IndexError, TypeError, ValueError):
                     # Non-numeric line after data = end of table
                     if table_vals:
                         break
 
+        table_vals = table_vals or header_vals
         if not table_vals:
             return
 
@@ -1062,6 +1123,7 @@ class _StructureParsingMixin:
                         "coords": [],
                     }
                 )
+                self._set_scan_position(steps[-1], v, labels)
         else:
             # Map coordinates to existing optimization steps
             sids = [
@@ -1076,7 +1138,7 @@ class _StructureParsingMixin:
                     if sid is not None:
                         idx = sid - offset
                         if 0 <= idx < len(table_vals):
-                            s["scan_coord"] = table_vals[idx]["coord"]
+                            self._set_scan_position(s, table_vals[idx], labels)
             else:
                 for idx, s in enumerate(steps[: len(table_vals)]):
-                    s["scan_coord"] = table_vals[idx]["coord"]
+                    self._set_scan_position(s, table_vals[idx], labels)
