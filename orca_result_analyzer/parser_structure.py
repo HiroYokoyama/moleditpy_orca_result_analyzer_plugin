@@ -17,6 +17,7 @@ _OPT_FAILED = "OPTIMIZATION DID NOT CONVERGE"
 
 #: An NEB, NEB-CI, NEB-TS or ZOOM-NEB keyword in the echoed "!" input line.
 _NEB_KEYWORD = re.compile(r"^\|\s*\d+>\s*!.*\bNEB\b", re.IGNORECASE)
+_NEB_TS_KEYWORD = re.compile(r"^\|\s*\d+>\s*!.*\bNEB-TS\b", re.IGNORECASE)
 
 
 def irc_trajectory_steps(irc_path: list[dict]) -> list[dict]:
@@ -32,6 +33,17 @@ def irc_trajectory_steps(irc_path: list[dict]) -> list[dict]:
         }
         for point in irc_path or []
     ]
+
+
+_FINAL_SP = re.compile(r"FINAL SINGLE POINT ENERGY\D*?(-?\d+\.\d+)", re.IGNORECASE)
+
+
+def final_energy(line):
+    """Energy of a FINAL SINGLE POINT ENERGY line, which a note may follow."""
+    match = _FINAL_SP.search(line)
+    if not match:
+        raise ValueError("no energy on the line")
+    return float(match.group(1))
 
 
 class _StructureParsingMixin:
@@ -89,7 +101,8 @@ class _StructureParsingMixin:
             comment = lines[i].strip()
 
             is_excluded = False
-            upper_comment = comment.upper()
+            # The job name may itself contain "TS" or "CI".
+            upper_comment = re.sub(r"ORCA-JOB\s+\S+", "", comment.upper())
 
             # Check TS
             if re.search(r"\bTS\b", upper_comment):
@@ -215,7 +228,7 @@ class _StructureParsingMixin:
             uu = line.upper()
             if "FINAL SINGLE POINT ENERGY" in uu:
                 try:
-                    self.data["scf_energy"] = float(line.split()[-1])
+                    self.data["scf_energy"] = final_energy(line)
                 except (KeyError, IndexError, TypeError, ValueError) as e:
                     logging.warning(
                         "Could not parse the final single-point energy from %r: %s",
@@ -258,6 +271,8 @@ class _StructureParsingMixin:
             # Not a bare " NEB ": every ORCA header credits its NEB authors.
             if "NUDGED ELASTIC BAND" in uu or _NEB_KEYWORD.match(line):
                 self.data["is_neb"] = True
+            if _NEB_TS_KEYWORD.match(line):
+                self.data["is_neb_ts"] = True
 
             if "CURRENT TRAJECTORY WILL BE WRITTEN TO" in uu:
                 # Robust regex extraction
@@ -523,9 +538,13 @@ class _StructureParsingMixin:
 
                 curr = i + 1
                 header_found = False
+                has_dist = True
+                img_idx = 0
                 while curr < len(self.lines) and curr < i + 10:
                     if "Image" in self.lines[curr] and "E(Eh)" in self.lines[curr]:
                         header_found = True
+                        # NEB-TS prints no Dist. column.
+                        has_dist = "Dist" in self.lines[curr]
                         curr += 1
                         break
                     curr += 1
@@ -537,11 +556,15 @@ class _StructureParsingMixin:
                             break
 
                         parts = l_row.split()
-                        if len(parts) >= 3 and parts[0].isdigit():
+                        if len(parts) >= 3 and (
+                            parts[0].isdigit() or parts[0] == "TS"
+                        ):
                             try:
-                                img_idx = int(parts[0])
-                                dist = float(parts[1])
-                                en = float(parts[2])
+                                is_ts = parts[0] == "TS"
+                                # The TS follows the image it was climbed from.
+                                img_idx = img_idx + 0.5 if is_ts else int(parts[0])
+                                dist = float(parts[1]) if has_dist else None
+                                en = float(parts[2 if has_dist else 1])
 
                                 # We have no geometry, but user said "NO STRUCTURE IS OK"
                                 # We provide empty atoms/coords
@@ -604,7 +627,7 @@ class _StructureParsingMixin:
                             )
                     if "FINAL SINGLE POINT ENERGY" in uu:
                         try:
-                            en = float(self.lines[k].split()[-1])
+                            en = final_energy(self.lines[k])
                         except (IndexError, TypeError, ValueError) as e:
                             logging.warning(
                                 "Trajectory: could not parse the final single-point energy at scan step %d: %s",
@@ -730,7 +753,7 @@ class _StructureParsingMixin:
                     uu = self.lines[k].strip().upper()
                     if "FINAL SINGLE POINT ENERGY" in uu:
                         try:
-                            en = float(self.lines[k].split()[-1])
+                            en = final_energy(self.lines[k])
                         except (IndexError, TypeError, ValueError) as e:
                             logging.warning(
                                 "Trajectory: could not parse the final single-point energy at optimization cycle %d: %s",
@@ -852,7 +875,7 @@ class _StructureParsingMixin:
                         break
                     if "FINAL SINGLE POINT ENERGY" in uu_k:
                         try:
-                            final_en = float(self.lines[k].split()[-1])
+                            final_en = final_energy(self.lines[k])
                         except (IndexError, TypeError, ValueError) as e:
                             logging.warning(
                                 "Trajectory: could not parse the final stationary-point energy: %s",

@@ -3,6 +3,8 @@
 import re
 import logging
 
+from .parser_structure import final_energy
+
 
 #: Imaginary vibrations smaller than this (cm^-1) are counted but marked "soft":
 #: often numerical noise (methyl rotors, grid, loose convergence), but not always.
@@ -263,6 +265,9 @@ class _SpectraParsingMixin:
         ground_mult = self.data.get("mult") or 1
         block_mult = ground_mult
         current_mult = ground_mult
+        # An unrestricted run's Mult comes from its contaminated <S**2>, so its
+        # states are all listed whatever it says.
+        unrestricted = bool(singlet_heads) and "SINGLETS" not in self.lines[run_start]
         for i in range(run_start, len(self.lines)):
             line = self.lines[i]
             line_strip = line.strip()
@@ -278,6 +283,11 @@ class _SpectraParsingMixin:
                 current_state_id = -1
                 continue
 
+            # Natural transition orbitals of every state follow the last one.
+            if "NATURAL TRANSITION ORBITALS" in line_upper:
+                current_state_id = -1
+                continue
+
             # Detect State Header
             match_state = re.search(r"STATE\s+(\d+)\s*:", line_upper)
             if match_state:
@@ -285,7 +295,9 @@ class _SpectraParsingMixin:
                     current_state_id = int(match_state.group(1))
                     match_mult = re.search(r"\bMULT\s+(\d+)", line_upper)
                     current_mult = (
-                        int(match_mult.group(1)) if match_mult else block_mult
+                        int(match_mult.group(1))
+                        if match_mult and not unrestricted
+                        else block_mult
                     )
                     state_entry = get_state(current_state_id, current_mult)
 
@@ -401,15 +413,24 @@ class _SpectraParsingMixin:
                             target_state_str = parts[arrow_idx + 1]
                             src = re.match(r"^\d+-(\d+)", parts[arrow_idx - 1])
                             dst = re.match(r"^\d+-(\d+)", target_state_str)
+                            row_mult = int(dst.group(1)) if dst else ground_mult
                             if src and dst and src.group(1) != dst.group(1):
                                 match = None
+                                if unrestricted:
+                                    # Accept the row only for the state it names.
+                                    match = re.search(r"^(\d+)", target_state_str)
+                                    row_mult = ground_mult
+                                    known = states_dict.get(
+                                        (ground_mult, int(match.group(1)))
+                                    )
+                                    ev = float(parts[arrow_idx + 2])
+                                    if not known or abs(known["energy_ev"] - ev) > 0.002:
+                                        match = None
                             else:
                                 match = re.search(r"^(\d+)", target_state_str)
                             if match:
                                 s_id = int(match.group(1))
-                                entry = get_state(
-                                    s_id, int(dst.group(1)) if dst else ground_mult
-                                )
+                                entry = get_state(s_id, row_mult)
 
                                 # 2. Values (intensity)
                                 entry[data_key] = float(parts[arrow_idx + 5])
@@ -685,9 +706,7 @@ class _SpectraParsingMixin:
             target = "FINAL SINGLE POINT ENERGY"
             if target in line:
                 try:
-                    parts = line.split()
-                    val = float(parts[-1])
-                    self.data["scf_energy"] = val
+                    self.data["scf_energy"] = final_energy(line)
                     break
                 except (KeyError, IndexError, TypeError, ValueError) as e:
                     logging.warning(

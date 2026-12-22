@@ -962,9 +962,15 @@ class OrcaResultAnalyzerDialog(QDialog):
                         # Prioritize detailed TRJ structure over summary
                         new_parser.data["scan_steps"] = trj_steps
 
-                        # Update main structure with the last frame of the trajectory
-                        if trj_steps[-1].get("atoms", None) and trj_steps[-1].get(
-                            "coords", None
+                        # The last frame is the product; a NEB-TS job's own
+                        # structure and properties are the transition state's.
+                        keep = new_parser.data.get("is_neb_ts") and new_parser.data.get(
+                            "coords"
+                        )
+                        if (
+                            not keep
+                            and trj_steps[-1].get("atoms", None)
+                            and trj_steps[-1].get("coords", None)
                         ):
                             new_parser.data["atoms"] = trj_steps[-1]["atoms"]
                             new_parser.data["coords"] = trj_steps[-1]["coords"]
