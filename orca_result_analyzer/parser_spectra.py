@@ -694,71 +694,78 @@ class _SpectraParsingMixin:
                         e,
                     )
 
-    def parse_frequencies(self):
-        """Extract vibrational frequencies with their IR/Raman intensities and vectors."""
-        self.data["frequencies"] = []
+    def _read_cartesian_coords(self, header_line):
+        """Parse an ORCA CARTESIAN COORDINATES (ANGSTROEM) block starting at header_line."""
+        coords = []
+        curr = header_line + 2
+        while curr < len(self.lines):
+            l_geo = self.lines[curr].strip()
+            if not l_geo or "---" in l_geo:
+                break
+            xyz = self._parse_xyz_row(l_geo)
+            if xyz is not None:
+                coords.append(xyz[1])
+            curr += 1
+        return coords
+
+    @staticmethod
+    def _format_frequency_set_label(index, total, opt_cycle, is_final, modes):
+        """Human-readable label for a frequency block in a multi-block job."""
+        if is_final and index == total - 1:
+            kind = "Final Freq"
+        elif opt_cycle is not None:
+            kind = f"Opt Cycle {opt_cycle}"
+        else:
+            kind = f"Freq {index + 1}"
+        imaginary, _soft = classify_imaginary([m.get("freq", 0.0) for m in modes])
+        return f"#{index + 1}: {kind} ({len(imaginary)} imag)"
+
+    def _parse_frequency_block(self, freq_start, block_end):
+        """Parse one VIBRATIONAL FREQUENCIES block and its IR/Raman/normal modes."""
+        modes = []
         frequencies_by_id = {}
 
-        # 1. Frequencies
-        freq_start = -1
-        for i, line in enumerate(self.lines):
-            if "VIBRATIONAL FREQUENCIES" in line.upper():
-                freq_start = i
-                # Don't break immediately, could be multiple? usually last one matters or first?
-                # In optimization + freq, it's at end.
+        curr = freq_start + 1
+        # Skip until we find first data line (Index: Value)
+        while curr < block_end and curr < freq_start + 10:
+            line = self.lines[curr].strip()
+            if ":" in line and ("cm**-1" in line or "cm-1" in line):
+                break
+            curr += 1
 
-        if freq_start != -1:
-            curr = freq_start + 1
-            # Skip until we find first data line (Index: Value)
-            while curr < len(self.lines) and curr < freq_start + 10:
-                line = self.lines[curr].strip()
-                if ":" in line and ("cm**-1" in line or "cm-1" in line):
-                    break  # Found data match
-                curr += 1
-
-            # Now parse data
-            while curr < len(self.lines):
-                line = self.lines[curr].strip()
-                if "NORMAL MODES" in line or "-------" in line:
-                    # If we already have freqs, a dashed line means end
-                    if len(self.data["frequencies"]) > 0:
-                        break
-
-                if not line:
-                    curr += 1
-                    continue
-
-                # Format:   0:         0.00 cm**-1
-                if ":" in line and ("cm**-1" in line or "cm-1" in line):
-                    parts = line.split()
-                    # Find value after colon?
-                    # usually parts: "0:", "0.00", "cm**-1"
-                    try:
-                        # Value is typically index 1 if index 0 ends with colon
-                        val_str = parts[1]
-                        val = float(val_str)
-                        mode_id = int(parts[0].rstrip(":"))
-                        mode = {"freq": val, "ir": 0.0, "raman": 0.0, "vector": []}
-                        self.data["frequencies"].append(mode)
-                        frequencies_by_id[mode_id] = mode
-                    except (KeyError, IndexError, TypeError, ValueError) as e:
-                        logging.warning(
-                            "Frequencies: could not parse the vibrational frequency row %r: %s",
-                            line,
-                            e,
-                        )
-                elif len(self.data["frequencies"]) > 0 and ":" not in line:
-                    # Maybe end of block
+        while curr < block_end:
+            line = self.lines[curr].strip()
+            if "NORMAL MODES" in line or "-------" in line:
+                if modes:
                     break
 
+            if not line:
                 curr += 1
+                continue
 
-        # IR, Raman and normal modes are read only after the last frequency
-        # block, so a later run without (say) an IR table cannot inherit an
-        # earlier run's intensities onto its own modes.
-        if freq_start == -1:
-            return
-        after_freqs = range(freq_start + 1, len(self.lines))
+            # Format:   0:         0.00 cm**-1
+            if ":" in line and ("cm**-1" in line or "cm-1" in line):
+                parts = line.split()
+                try:
+                    val = float(parts[1])
+                    mode_id = int(parts[0].rstrip(":"))
+                    mode = {"freq": val, "ir": 0.0, "raman": 0.0, "vector": []}
+                    modes.append(mode)
+                    frequencies_by_id[mode_id] = mode
+                except (KeyError, IndexError, TypeError, ValueError) as e:
+                    logging.warning(
+                        "Frequencies: could not parse the vibrational frequency row %r: %s",
+                        line,
+                        e,
+                    )
+            elif modes and ":" not in line:
+                break
+
+            curr += 1
+
+        # IR, Raman and normal modes are read only within this frequency block
+        # so an earlier block cannot bleed intensities into a later one.
+        after_freqs = range(freq_start + 1, block_end)
 
         # 2. IR Spectrum
         ir_start = -1
@@ -766,21 +773,18 @@ class _SpectraParsingMixin:
             if "IR SPECTRUM" in self.lines[i].upper():
                 ir_start = i
 
-        if ir_start != -1:
-            # Locate the km/mol column from the header rather than assuming
-            # position 3: the layout differs between ORCA versions, and a
-            # mismatch used to be swallowed into ir=0.0, which is
-            # indistinguishable from a genuinely IR-inactive mode.
+        has_ir = ir_start != -1
+        if has_ir:
             ir_col = self._find_intensity_column(ir_start, ("int", "t**2"), default=3)
 
             curr = ir_start + 5
-            while curr < len(self.lines):
+            while curr < block_end:
                 line = self.lines[curr].strip()
                 if "The first frequency" in line or "-----" in line:
                     if "The first frequency" in line:
                         break
                     if "-----" in line and curr > ir_start + 10:
-                        break  # End of block
+                        break
 
                 parts = line.split()
                 if len(parts) > ir_col and ":" in parts[0]:
@@ -804,7 +808,8 @@ class _SpectraParsingMixin:
             if "RAMAN SPECTRUM" in self.lines[i].upper():
                 raman_start = i
 
-        if raman_start != -1:
+        has_raman = raman_start != -1
+        if has_raman:
             raman_col = self._find_intensity_column(
                 raman_start, ("activity",), default=2
             )
@@ -813,7 +818,7 @@ class _SpectraParsingMixin:
             )
 
             curr = raman_start + 5
-            while curr < len(self.lines):
+            while curr < block_end:
                 line = self.lines[curr].strip()
                 if "The first frequency" in line or "-----" in line:
                     if "The first frequency" in line:
@@ -854,7 +859,7 @@ class _SpectraParsingMixin:
 
             mode_buffer = {}  # m_idx -> [vals]
 
-            while curr < len(self.lines):
+            while curr < block_end:
                 line = self.lines[curr].strip()
                 if not line:
                     curr += 1
@@ -866,7 +871,7 @@ class _SpectraParsingMixin:
                     headers = [int(x) for x in line.split()]
                     start_data = curr + 1
                     for r in range(n_coords):
-                        if start_data + r >= len(self.lines):
+                        if start_data + r >= block_end:
                             break
                         dline = self.lines[start_data + r]
                         dparts = dline.split()
@@ -883,7 +888,6 @@ class _SpectraParsingMixin:
                     curr += 1
                     continue
 
-            # Process collected mode buffer AFTER parsing all mode blocks
             for m_idx, vec_flat in mode_buffer.items():
                 if m_idx in frequencies_by_id and len(vec_flat) == n_coords:
                     vecs = []
@@ -891,6 +895,93 @@ class _SpectraParsingMixin:
                         if k + 2 < len(vec_flat):
                             vecs.append((vec_flat[k], vec_flat[k + 1], vec_flat[k + 2]))
                     frequencies_by_id[m_idx]["vector"] = vecs
+
+        return modes, has_ir, has_raman
+
+    def parse_frequencies(self):
+        """Extract all vibrational frequency blocks with their geometries, spectra and vectors."""
+        self.data["frequencies"] = []
+        self.data["frequency_sets"] = []
+
+        freq_starts = []
+        coord_headers = []
+        opt_cycles = []
+        converged_line = None
+        cycle_re = re.compile(r"GEOMETRY OPTIMIZATION CYCLE\s+(\d+)")
+
+        for i, line in enumerate(self.lines):
+            upper = line.upper()
+            if "VIBRATIONAL FREQUENCIES" in upper:
+                freq_starts.append(i)
+            elif "CARTESIAN COORDINATES (ANGSTROEM)" in upper:
+                coord_headers.append(i)
+            elif "GEOMETRY OPTIMIZATION CYCLE" in upper:
+                m = cycle_re.search(upper)
+                if m:
+                    opt_cycles.append((i, int(m.group(1))))
+            elif (
+                "THE OPTIMIZATION HAS CONVERGED" in upper
+                or "FINAL ENERGY EVALUATION AT THE STATIONARY POINT" in upper
+            ):
+                converged_line = i
+
+        if not freq_starts:
+            return
+
+        n_atoms = len(self.data.get("atoms") or [])
+        default_coords = self.data.get("coords") or []
+        total = len(freq_starts)
+        frequency_sets = []
+
+        for idx, freq_start in enumerate(freq_starts):
+            block_end = (
+                freq_starts[idx + 1] if idx + 1 < total else len(self.lines)
+            )
+            modes, has_ir, has_raman = self._parse_frequency_block(
+                freq_start, block_end
+            )
+
+            # Link the most recent geometry printed before this frequency block.
+            prev_coord_line = None
+            for ch in coord_headers:
+                if ch < freq_start:
+                    prev_coord_line = ch
+                else:
+                    break
+            coords = (
+                self._read_cartesian_coords(prev_coord_line)
+                if prev_coord_line is not None
+                else []
+            )
+            if not coords or (n_atoms and len(coords) != n_atoms):
+                coords = default_coords
+
+            opt_cycle = None
+            for cyc_line, cyc_num in opt_cycles:
+                if cyc_line < freq_start:
+                    opt_cycle = cyc_num
+                else:
+                    break
+            is_final = converged_line is not None and freq_start > converged_line
+
+            label = self._format_frequency_set_label(
+                idx, total, opt_cycle, is_final, modes
+            )
+            frequency_sets.append(
+                {
+                    "index": idx,
+                    "label": label,
+                    "opt_cycle": opt_cycle,
+                    "is_final": is_final,
+                    "coords": coords,
+                    "frequencies": modes,
+                    "has_ir": has_ir,
+                    "has_raman": has_raman,
+                }
+            )
+
+        self.data["frequency_sets"] = frequency_sets
+        self.data["frequencies"] = frequency_sets[-1]["frequencies"]
 
     def _find_intensity_column(self, section_start, wanted, default):
         """Index of the first column in `wanted` within a spectrum header.
