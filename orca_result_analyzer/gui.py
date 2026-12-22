@@ -962,9 +962,15 @@ class OrcaResultAnalyzerDialog(QDialog):
                         # Prioritize detailed TRJ structure over summary
                         new_parser.data["scan_steps"] = trj_steps
 
-                        # Update main structure with the last frame of the trajectory
-                        if trj_steps[-1].get("atoms", None) and trj_steps[-1].get(
-                            "coords", None
+                        # The last frame is the product; a NEB-TS job's own
+                        # structure and properties are the transition state's.
+                        keep = new_parser.data.get("is_neb_ts") and new_parser.data.get(
+                            "coords"
+                        )
+                        if (
+                            not keep
+                            and trj_steps[-1].get("atoms", None)
+                            and trj_steps[-1].get("coords", None)
                         ):
                             new_parser.data["atoms"] = trj_steps[-1]["atoms"]
                             new_parser.data["coords"] = trj_steps[-1]["coords"]
@@ -1257,6 +1263,11 @@ class OrcaResultAnalyzerDialog(QDialog):
         if not Chem:
             return
 
+        # The frequency window may show an earlier set on that set's geometry.
+        freq_dlg = getattr(self, "freq_dlg", None)
+        if freq_dlg is not None and freq_dlg.isVisible() is True:
+            freq_dlg.show_loaded_geometry_set()
+
         try:
             mol = Chem.RWMol()  # pylint: disable=no-member
             conf = Chem.Conformer(len(atoms))  # pylint: disable=no-member
@@ -1371,8 +1382,14 @@ class OrcaResultAnalyzerDialog(QDialog):
         if getattr(self, "freq_dlg", None) is not None and self.freq_dlg is not None:
             self.freq_dlg.close()
 
+        freq_sets = self.parser.data.get("frequency_sets", [])
         self.freq_dlg = FrequencyDialog(
-            self.mw, freqs, atoms, coords, context=self.context
+            self.mw,
+            freqs,
+            atoms,
+            coords,
+            context=self.context,
+            frequency_sets=freq_sets,
         )
         self.freq_dlg.show()
 

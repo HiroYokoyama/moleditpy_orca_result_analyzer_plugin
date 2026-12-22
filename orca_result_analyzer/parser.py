@@ -52,6 +52,7 @@ class OrcaParser(
             "charge": 0,
             "mult": 1,
             "frequencies": [],  # List of dicts: {freq, ir, raman, vector}
+            "frequency_sets": [],  # All frequency blocks in this job
             "excitation_energies": [],  # TDDFT
             "dipole": None,
             "dipoles": None,

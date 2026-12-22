@@ -8,6 +8,21 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 6.3.0 — 2026-12-22
+
+- Support selecting among multiple vibrational frequency blocks within a single ORCA job (e.g. `OptTS` with `Calc_Hess` / `Recalc_Hess` followed by `Freq`, including `Recalc_Hess 1` workflows). `OrcaParser.parse_frequencies()` now collects every `VIBRATIONAL FREQUENCIES` block into `data["frequency_sets"]` paired with its preceding geometry (`CARTESIAN COORDINATES (ANGSTROEM)`), cycle/final label, and isolated IR/Raman/normal-mode data while keeping `data["frequencies"]` pointing to the last block for backward compatibility.
+- Add a `Frequency Set` selector (`QComboBox`) to `FrequencyDialog` when a job contains multiple frequency blocks; switching blocks updates the mode list, IR/Raman spectrum window, and maps the 3D displacement vectors and animation onto that block's matching geometry (restoring the original geometry when the dialog closes).
+- A running job whose last frequency block has only its header shows the finished blocks instead of "No frequency data".
+- IR and Raman columns show "-" when the block has no such spectrum, instead of 0.00.
+- **Wrong results** (up to 6.2.1): an orbital's cube was reused whenever a file of that name existed. In an output with several jobs, one job's orbital was shown for another; after rerunning a calculation under the same file name, the old orbital was shown. Cubes now carry the job number (`<name>_job2_MO_5.cube`) in files with several jobs, and a cube older than the output is computed again. Redo orbital pictures made in either situation.
+- **Wrong results** (up to 6.2.1): for `NEB-TS` jobs with `<name>_MEP_trj.xyz` beside the output, the structure shown was the product, while the energy, frequencies, charges and orbitals were the transition state's. The transition state is kept now.
+- **Wrong results** (up to 6.2.1): the path summary of `NEB-TS` jobs has no distance column, so the energies in Hartree were read as distances and the relative ones in kcal/mol as Hartree. Its `TS` row is now read too.
+- **Wrong results** (up to 6.2.1): when ORCA adds a note such as "(SCF not fully converged!)" after the final energy, the energy was missing, or that of the previous optimization step was shown.
+- **Wrong results** (up to 6.2.1): with `DoNTO true`, the natural transition orbital pairs of all states were listed as transitions of the last state.
+- TD-DFT states of a broken-symmetry (unrestricted) run are all listed. States whose contaminated <S**2> made ORCA print another `Mult` were left out without a message.
+- NEB trajectories load when the job name contains "TS" or "CI" as a word, such as `ts-hcn`.
+- A quasi-restricted orbital table no longer empties the orbital list.
+
 ## 6.2.1 — 2026-12-22
 
 - **Wrong results** (1.6.0–6.2.0): UV-Vis oscillator strengths of jobs that also print ORCA's "COMBINED ELECTRIC DIPOLE + MAGNETIC DIPOLE + ELECTRIC QUADRUPOLE" tables (`DoHigherMoments` / `DoQuad`) were overwritten by those tables: rounded to 5 decimals (weak lines, such as metal K pre-edges, became 0.00000), or replaced by the velocity-gauge value under the length label. Reopen such outputs and redo their spectra and exports.

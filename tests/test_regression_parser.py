@@ -195,5 +195,69 @@ class TestXyzExportSkipsGhosts(unittest.TestCase):
             self.assertEqual([line.split()[0] for line in frame[2:]], ["O", "H", "H"])
 
 
+class TestFinalEnergyWithANote(unittest.TestCase):
+    """ORCA adds a note after the energy when the SCF did not fully converge."""
+
+    def test_the_note_does_not_hide_the_energy(self):
+        text = _read("acetone-opt.out")
+        plain = _parse(text)
+        i = text.rindex("FINAL SINGLE POINT ENERGY")
+        end = text.index("\n", i)
+        noted = _parse(text[:end] + " (SCF not fully converged!)" + text[end:])
+        self.assertEqual(noted["scf_energy"], plain["scf_energy"])
+        self.assertEqual(
+            [s["energy"] for s in noted["scan_steps"]],
+            [s["energy"] for s in plain["scan_steps"]],
+        )
+
+
+class TestNebTs(unittest.TestCase):
+    TABLE = """
+---------------------------------------------------------------
+                         PATH SUMMARY FOR NEB-TS
+---------------------------------------------------------------
+All forces in Eh/Bohr. Global forces for TS.
+
+Image     E(Eh)   dE(kcal/mol)  max(|Fp|)  RMS(Fp)
+  0    -344.08225     0.00       0.00020   0.00010
+  1    -344.07675     3.45       0.00150   0.00050
+  6    -343.99728    53.32       0.00080   0.00030 <= CI
+ TS    -343.99864    52.47       0.00010   0.00002 <= TS
+  7    -344.02000    39.07       0.00090   0.00040
+
+"""
+
+    def test_the_summary_without_distances_is_read(self):
+        steps = _parse(self.TABLE)["scan_steps"]
+        self.assertEqual(
+            [s["energy"] for s in steps],
+            [-344.08225, -344.07675, -343.99728, -343.99864, -344.02],
+        )
+        self.assertEqual({s["dist"] for s in steps}, {None})
+        ids = [s["scan_step_id"] for s in steps]
+        self.assertEqual(ids, sorted(ids))
+
+    def test_the_keyword_is_recognised(self):
+        self.assertTrue(_parse("|  1> ! B3LYP NEB-TS Freq\n").get("is_neb_ts"))
+        self.assertFalse(_parse("|  1> ! B3LYP NEB-CI\n").get("is_neb_ts"))
+
+    def test_a_job_name_with_ts_or_ci_keeps_its_frames(self):
+        parser = OrcaParser()
+        for name in ("ts-hcn_MEP", "ci-hcn_MEP"):
+            frame = f"1\nCoordinates from ORCA-job {name} E -1.5\nH 0 0 0\n"
+            with self.subTest(name):
+                self.assertEqual(len(parser.parse_xyz_content(frame * 3)), 3)
+
+
+class TestQuasiRestrictedOrbitals(unittest.TestCase):
+    def test_their_table_does_not_replace_the_orbitals(self):
+        text = _read("o2-opt_orb.out")
+        extra = "\nOrbital Energies of Quasi-Restricted MO's\n" + "-" * 41 + "\n"
+        self.assertEqual(
+            len(_parse(text + extra)["orbital_energies"]),
+            len(_parse(text)["orbital_energies"]),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

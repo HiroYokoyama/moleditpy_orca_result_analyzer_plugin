@@ -282,7 +282,7 @@ class _ElectronicParsingMixin:
         for i, line in enumerate(self.lines):
             uu = line.upper()
             if (
-                "ORBITAL ENERGIES" in uu
+                uu.strip() == "ORBITAL ENERGIES"
                 and i + 1 < len(self.lines)
                 and "---" in self.lines[i + 1]
             ):

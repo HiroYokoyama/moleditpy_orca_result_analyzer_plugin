@@ -126,5 +126,51 @@ class TestSpectrumWindowShowsOnlySpinAllowedStates(unittest.TestCase):
         warn.assert_called_once()
 
 
+def _tddft(text):
+    parser = OrcaParser()
+    parser.load_from_memory(text)
+    return parser.data["tddft"]
+
+
+class TestUnrestrictedStates(unittest.TestCase):
+    """ORCA 6 takes Mult from the contaminated <S**2> of an unrestricted run."""
+
+    TEXT = """
+ Multiplicity           Mult            ....    1
+
+TD-DFT/TDA EXCITED STATES
+
+STATE  1:  E=   0.069016 au      1.878 eV    15147.2 cm**-1 <S**2> =   0.826 Mult 3
+    10a ->  11a  :     0.900000
+STATE  2:  E=   0.070118 au      1.908 eV    15389.1 cm**-1 <S**2> =   0.748 Mult 1
+    10b ->  11b  :     0.900000
+
+         ABSORPTION SPECTRUM VIA TRANSITION ELECTRIC DIPOLE MOMENTS
+----------------------------------------------------------------------------
+     Transition      Energy     Energy  Wavelength fosc(D2)      D2
+                      (eV)      (cm-1)    (nm)                 (au**2)
+----------------------------------------------------------------------------
+  0-1A  ->  1-3A    1.878000   15147.2   660.2   0.123000000   0.10000
+  0-1A  ->  2-1A    1.908000   15389.1   649.8   0.045000000   0.10000
+
+"""
+
+    def test_every_state_is_kept_with_its_strength(self):
+        states = _tddft(self.TEXT)
+        self.assertEqual([(s["state"], s["mult"]) for s in states], [(1, 1), (2, 1)])
+        self.assertEqual([s["osc"] for s in states], [0.123, 0.045])
+
+
+class TestNaturalTransitionOrbitals(unittest.TestCase):
+    def test_they_are_not_transitions_of_the_last_state(self):
+        text = TestUnrestrictedStates.TEXT.replace(
+            "\n         ABSORPTION",
+            "\nNATURAL TRANSITION ORBITALS FOR STATE    1\n"
+            "    10a ->  11a  : n=  0.99824359\n\n         ABSORPTION",
+        )
+        last = _tddft(text)[-1]
+        self.assertEqual(len(last["transitions"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
