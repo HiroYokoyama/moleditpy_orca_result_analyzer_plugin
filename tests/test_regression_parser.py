@@ -462,16 +462,21 @@ class RootsOfMultireferenceRuns(unittest.TestCase):
         self.assertEqual(states[-1]["osc"], 0.059170847)
 
     def test_the_spin_orbit_tables_are_not_mixed_in(self):
-        states = self._states("casscf_soc_orca7.out")
-        self.assertEqual(len(states), 5)
-        self.assertEqual(states[-1]["osc"], 0.058999904)
-        self.assertEqual([s["osc"] for s in states if s["mult"] == 3], [0.0] * 3)
+        for name in ("casscf_soc_orca6.out", "casscf_soc_orca7.out"):
+            with self.subTest(name):
+                states = self._states(name)
+                self.assertEqual(len(states), 5)
+                self.assertEqual(states[-1]["osc"], 0.058999904)
+                triplets = [s["osc"] for s in states if s["mult"] == 3]
+                self.assertEqual(triplets, [0.0] * 3)
 
 
 class RelaxedScanOverThreeCoordinates(unittest.TestCase):
     """H2O2 over a bond, a dihedral and an angle, two values each."""
 
-    WANT = [(r, d, a) for r in (1.4, 1.5) for d in (100.0, 120.0) for a in (98.0, 104)]
+    WANT = tuple(
+        (r, d, a) for r in (1.4, 1.5) for d in (100.0, 120.0) for a in (98.0, 104.0)
+    )
 
     def _points(self, text):
         points = [s for s in _parse(text)["scan_steps"] if s["type"] == "opt_final"]
@@ -480,7 +485,7 @@ class RelaxedScanOverThreeCoordinates(unittest.TestCase):
 
     def test_each_point_has_all_coordinates(self):
         points, found = self._points(_read("job_outputs/scan3d_orca6.out"))
-        self.assertEqual(found, self.WANT)
+        self.assertEqual(found, list(self.WANT))
         self.assertEqual(
             points[0]["scan_labels"],
             ("Bond (1-0)", "Dihedral (3-1-0-2)", "Angle (1-0-2)"),
@@ -490,7 +495,7 @@ class RelaxedScanOverThreeCoordinates(unittest.TestCase):
     def test_a_scan_still_running_has_them_too(self):
         text = _read("job_outputs/scan3d_orca6.out")
         text = text[: [m.start() for m in re.finditer("SURFACE SCAN STEP", text)][5]]
-        self.assertEqual(self._points(text)[1], self.WANT[:5])
+        self.assertEqual(self._points(text)[1], list(self.WANT[:5]))
 
 
 class RealNebTsPath(unittest.TestCase):

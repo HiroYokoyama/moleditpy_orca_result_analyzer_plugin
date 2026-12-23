@@ -687,6 +687,80 @@
   "termination_status": "Terminated normally",
   "version": "6.1.1"
  },
+ "casscf_soc_orca6.out": {
+  "atom_ghost": {
+   "abs_sum": 0.0,
+   "entries": 4,
+   "sum": 0.0,
+   "text": 1972217510
+  },
+  "atoms": {
+   "abs_sum": 0.0,
+   "entries": 4,
+   "sum": 0.0,
+   "text": 7029072
+  },
+  "charge": 0,
+  "charges": {
+   "abs_sum": 36.027662,
+   "entries": 3,
+   "sum": 34.6037,
+   "text": 1934760883
+  },
+  "converged": true,
+  "coords": {
+   "abs_sum": 5.3052,
+   "entries": 4,
+   "sum": -2.0826,
+   "text": 0
+  },
+  "dipole": {
+   "abs_sum": 1.117838,
+   "entries": 6,
+   "sum": 0.0,
+   "text": 982611087
+  },
+  "dipoles": {
+   "abs_sum": 1.117838,
+   "entries": 6,
+   "sum": 0.0,
+   "text": 982611087
+  },
+  "jobs": {
+   "abs_sum": 119.804905,
+   "entries": 1,
+   "sum": -107.804905,
+   "text": 134884363
+  },
+  "mayer_bond_orders": {
+   "abs_sum": 8.8074,
+   "entries": 3,
+   "sum": 8.8074,
+   "text": 3855933080
+  },
+  "mos": {
+   "abs_sum": 4027.731106,
+   "entries": 38,
+   "sum": 1886.190382,
+   "text": 4049527000
+  },
+  "mult": 1,
+  "orbital_energies": {
+   "abs_sum": 4027.731106,
+   "entries": 38,
+   "sum": 1886.190382,
+   "text": 4049527000
+  },
+  "scf_energy": -113.804904701247,
+  "tddft": {
+   "abs_sum": 246150.964562,
+   "entries": 5,
+   "sum": 246150.964562,
+   "text": 1939500259
+  },
+  "termination_status": "Terminated normally",
+  "version": "6.1.1"
+ },
  "casscf_soc_orca7.out": {
   "atom_ghost": {
    "abs_sum": 0.0,
