@@ -34,6 +34,7 @@ from .scan_map import (
     LOG_FLOOR,
     TEXT_OPTIONS,
     UNITS,
+    ScanPlane,
     apply_text,
     coordinate_repeats,
     coordinate_text,
@@ -42,8 +43,9 @@ from .scan_map import (
     is_two_dimensional,
     map_position,
     merged_options,
+    scan_coordinates,
 )
-from .scan_map_dialog import GraphSettingsDialog
+from .scan_map_dialog import GraphSettingsDialog, PlaneSelector
 from .settings import load_section, save_section
 from .utils import (
     get_default_export_path,
@@ -78,6 +80,7 @@ class TrajectoryResultDialog(QDialog):
     show_map = False
     _map_indices = None
     _map_colorbar = None
+    plane_selector = None  # only for a scan over more than two coordinates
     graph_options = DEFAULT_OPTIONS
     _unselected = False
     _other_labels = ("", "")  # axis labels typed for the view not shown
@@ -334,6 +337,12 @@ class TrajectoryResultDialog(QDialog):
             self.radio_coord.setChecked(True)
         else:
             self.radio_idx.setChecked(True)
+
+        if self.show_map and ScanPlane(self.scan_points).count > 2:
+            self.plane_selector = PlaneSelector(
+                self.scan_points, self.on_map_plane_changed
+            )
+            self.layout().addWidget(self.plane_selector)
 
         self.radio_idx.toggled.connect(self.on_x_axis_mode_changed)
         self.radio_coord.toggled.connect(self.on_x_axis_mode_changed)
@@ -609,11 +618,29 @@ class TrajectoryResultDialog(QDialog):
             }
             self.graph_settings.set_options(self.graph_options)
         self.graph_settings.show_map_options(self.show_map)
+        if self.plane_selector is not None:
+            self.plane_selector.setVisible(self.show_map)
         self.chk_log.setEnabled(self.show_relative and not self.show_map)
         # plot_data handles relim / autoscale / draw / highlight_point internally.
         # on_step_changed is still needed to refresh the info label text.
         self.plot_data()
         self.on_step_changed(self.slider.value())
+
+    def _plane(self):
+        """The plane of a scan over more than two coordinates, or None."""
+        return self.plane_selector.plane if self.plane_selector is not None else None
+
+    def on_map_plane_changed(self, other_coordinates):
+        """Draw the chosen plane and go to its first point if the current is not on it."""
+        if other_coordinates:  # typed labels name the coordinates shown before
+            self.graph_options = {**self.graph_options, "xlabel": "", "ylabel": ""}
+            self.graph_settings.set_options(self.graph_options)
+        self.plot_data()
+        idx = self.slider.value()
+        if self._map_indices and not (
+            idx < len(self.steps) and self._plane().contains(self.steps[idx])
+        ):
+            self._select_step(self._map_indices[0])
 
     def on_unit_changed(self, unit):
         """Switch the displayed energy unit and refresh the plot and step label."""
@@ -672,7 +699,20 @@ class TrajectoryResultDialog(QDialog):
         else:
             ylabel = f"Absolute Energy ({self.current_unit})"
 
-        if self.show_map and is_two_dimensional(self.steps):
+        plane = self._plane()
+        if self.show_map and plane and not any(map(plane.contains, self.steps)):
+            self.scatter, self._map_indices = None, []
+            self.canvas.axes.text(
+                0.5,
+                0.5,
+                "No points at these values",
+                ha="center",
+                va="center",
+                transform=self.canvas.axes.transAxes,
+            )
+            self._finish_plot()
+            return
+        if self.show_map and (plane or is_two_dimensional(self.steps)):
             self.scatter, self._map_indices, self._map_colorbar = draw_scan_map(
                 self.canvas.fig,
                 self.canvas.axes,
@@ -680,6 +720,7 @@ class TrajectoryResultDialog(QDialog):
                 self.display_energies,
                 ylabel,
                 self.graph_options,
+                plane,
             )
             self._finish_plot()
             return
@@ -768,7 +809,9 @@ class TrajectoryResultDialog(QDialog):
             return
 
         if self._map_indices is not None:
-            position = map_position(self.steps[idx], self.graph_options["swap_axes"])
+            position = map_position(
+                self.steps[idx], self.graph_options["swap_axes"], self._plane()
+            )
             if position is not None:
                 (self._highlight_marker,) = self.canvas.axes.plot(
                     *position,
@@ -835,8 +878,11 @@ class TrajectoryResultDialog(QDialog):
         if idx < 0 or idx >= len(self.steps) or idx >= len(self.display_energies):
             return
 
-        self.highlight_point(idx)
         step = self.steps[idx]
+        if self.plane_selector is not None and self.plane_selector.follow(step):
+            if self.show_map:
+                self.plot_data()
+        self.highlight_point(idx)
         val = self.display_energies[idx]
         abs_h = step["energy"]
 
@@ -1015,6 +1061,9 @@ class TrajectoryResultDialog(QDialog):
             self.show_coord_x = is_neb_trj or has_coords
             self.show_map = False
             self.radio_map.setEnabled(False)
+            if self.plane_selector is not None:
+                self.plane_selector.setVisible(False)
+                self.plane_selector = None
             self.graph_settings.show_map_options(False)
 
             # Update X-axis radio buttons
@@ -1287,9 +1336,8 @@ class TrajectoryResultDialog(QDialog):
                         s.get("scan_coord") is not None or s.get("dist") is not None
                         for s in self.steps
                     )
-                    has_second = any(
-                        s.get("scan_coord2") is not None for s in self.steps
-                    )
+                    coordinates = [scan_coordinates(s) for s in self.steps]
+                    n_coordinates = max(map(len, coordinates), default=0)
                     header = [
                         "Step",
                         f"Energy_{self.current_unit.replace('/', '_')}",
@@ -1297,8 +1345,8 @@ class TrajectoryResultDialog(QDialog):
                     ]
                     if has_coord:
                         header.insert(1, "Coordinate")
-                    if has_second:
-                        header.insert(2, "Coordinate_2")
+                    for n in range(1, n_coordinates):
+                        header.insert(n + 1, f"Coordinate_{n + 1}")
                     has_ts = any(s.get("irc_ts") for s in self.steps)
                     if has_ts:
                         header.append("TS")
@@ -1313,8 +1361,9 @@ class TrajectoryResultDialog(QDialog):
                             if cv is None:
                                 cv = step.get("dist")
                             row.insert(1, cv if cv is not None else "")
-                        if has_second:
-                            row.insert(2, step.get("scan_coord2", ""))
+                        for n in range(1, n_coordinates):
+                            known = n < len(coordinates[i])
+                            row.insert(n + 1, coordinates[i][n] if known else "")
                         if has_ts:
                             row.append("TS" if step.get("irc_ts") else "")
                         writer.writerow(row)
