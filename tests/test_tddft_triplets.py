@@ -116,14 +116,12 @@ class TestSpectrumWindowShowsOnlySpinAllowedStates(unittest.TestCase):
             dlg.show_tddft()
         self.assertEqual(sub.call_args[0][1], states)
 
-    def test_triplets_alone_do_not_open_an_empty_window(self):
+    def test_triplets_alone_are_shown(self):
         states = [s for s in _states() if s["mult"] == 3]
         dlg = self._dialog({"mult": 1, "tddft": states})
         with patch.object(G, "TDDFTDialog") as sub:
-            with patch.object(G.QMessageBox, "warning") as warn:
-                dlg.show_tddft()
-        sub.assert_not_called()
-        warn.assert_called_once()
+            dlg.show_tddft()
+        self.assertEqual(sub.call_args[0][1], states)
 
 
 def _tddft(text):

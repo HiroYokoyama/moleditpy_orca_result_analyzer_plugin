@@ -36,6 +36,24 @@ from .utils import (
 )
 
 
+def tddft_window_states(data):
+    """(states shown by default, every printed state) for the TD-DFT window.
+
+    A closed-shell run opens on the states of its ground state's multiplicity.
+    The roots of a CASSCF or NEVPT2 run and spin-flip states are all shown.
+    """
+    every = list(data.get("tddft") or [])
+    ground = data.get("mult") or 1
+    shown = [
+        s
+        for s in every
+        if s.get("spin_flip")
+        or s.get("root") is not None
+        or s.get("mult", ground) == ground
+    ]
+    return shown or every, every
+
+
 def accept_drop_as_copy(event) -> bool:
     """Accept a file drag as a copy. False, and refused, if the source cannot copy.
 
@@ -1510,12 +1528,7 @@ class OrcaResultAnalyzerDialog(QDialog):
     def show_tddft(self):
         """Open the TD-DFT dialog on the parsed excitation energies."""
         self.load_structure_3d()
-        ground_mult = self.parser.data.get("mult") or 1
-        excitations = [
-            s
-            for s in self.parser.data.get("tddft", [])
-            if s.get("spin_flip") or s.get("mult", ground_mult) == ground_mult
-        ]
+        excitations, every = tddft_window_states(self.parser.data)
         if not excitations:
             QMessageBox.warning(
                 self, "No Analysis", "No TDDFT/TDA excitation energies found."
@@ -1525,7 +1538,7 @@ class OrcaResultAnalyzerDialog(QDialog):
         if getattr(self, "tddft_dlg", None) is not None and self.tddft_dlg is not None:
             self.tddft_dlg.close()
 
-        self.tddft_dlg = TDDFTDialog(self, excitations)
+        self.tddft_dlg = TDDFTDialog(self, excitations, every)
         self.tddft_dlg.show()
 
     def show_dipole(self):
