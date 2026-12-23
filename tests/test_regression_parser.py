@@ -254,12 +254,16 @@ Image     E(Eh)   dE(kcal/mol)  max(|Fp|)  RMS(Fp)
 
 class TestQuasiRestrictedOrbitals(unittest.TestCase):
     def test_their_table_does_not_replace_the_orbitals(self):
-        text = _read("o2-opt_orb.out")
-        extra = "\nOrbital Energies of Quasi-Restricted MO's\n" + "-" * 41 + "\n"
-        self.assertEqual(
-            len(_parse(text + extra)["orbital_energies"]),
-            len(_parse(text)["orbital_energies"]),
-        )
+        title = "Orbital Energies of Quasi-Restricted MO's"
+        for name in ("uno_orca6.out", "uno_orca7.out", "bs_tddft_orca6.out"):
+            with self.subTest(name):
+                text = _read(f"job_outputs/{name}")
+                self.assertIn(title, text)
+                orbitals = _parse(text)["orbital_energies"]
+                self.assertEqual({o["spin"] for o in orbitals}, {"alpha", "beta"})
+                self.assertEqual(
+                    orbitals, _parse(text.replace(title, "-"))["orbital_energies"]
+                )
 
 
 class OpenShellNboTables(unittest.TestCase):
@@ -361,9 +365,7 @@ class CasscfRun(unittest.TestCase):
         self.assertEqual(data["scf_energy"], -113.956523665943)
         states = [(s["mult"], s["root"], s["energy_cm"]) for s in data["tddft"]]
         # The triplets have no line in the spectrum, only in the root table.
-        self.assertEqual(
-            states, [(3, 0, 31093.2), (1, 1, 34500.7), (3, 1, 51527.2)]
-        )
+        self.assertEqual(states, [(3, 0, 31093.2), (1, 1, 34500.7), (3, 1, 51527.2)])
         self.assertAlmostEqual(data["tddft"][0]["energy_ev"], 3.8551, places=4)
 
     def test_a_casscf_run_lists_the_triplet(self):
@@ -425,6 +427,45 @@ class RelaxedScanOverTwoCoordinates(unittest.TestCase):
         steps = _parse(_read("ethane-scan.out"))["scan_steps"]
         self.assertTrue(any(s.get("scan_coord") is not None for s in steps))
         self.assertFalse(any("scan_coord2" in s for s in steps))
+
+
+class RootsOfMultireferenceRuns(unittest.TestCase):
+    """The root table lists every multiplicity, the spectrum the ground state's."""
+
+    def _states(self, name):
+        return _parse(_read(f"job_outputs/{name}"))["tddft"]
+
+    def test_a_triplet_ground_state(self):
+        states = self._states("o2_nevpt2_orca6.out")
+        self.assertEqual(
+            [(s["state"], s["mult"], s["root"], s["energy_cm"]) for s in states],
+            [
+                (1, 1, 0, 8157.8),
+                (2, 1, 1, 8157.8),
+                (3, 1, 2, 14620.8),
+                (4, 3, 1, 50483.3),
+            ],
+        )
+
+    def test_quasi_degenerate_nevpt2(self):
+        states = self._states("casscf_qdnevpt2_orca6.out")
+        self.assertEqual(
+            [(s["mult"], s["root"], s["energy_cm"]) for s in states],
+            [
+                (3, 0, 30086.8),
+                (1, 1, 33527.4),
+                (3, 1, 51499.1),
+                (3, 2, 69212.3),
+                (1, 2, 72257.4),
+            ],
+        )
+        self.assertEqual(states[-1]["osc"], 0.059170847)
+
+    def test_the_spin_orbit_tables_are_not_mixed_in(self):
+        states = self._states("casscf_soc_orca7.out")
+        self.assertEqual(len(states), 5)
+        self.assertEqual(states[-1]["osc"], 0.058999904)
+        self.assertEqual([s["osc"] for s in states if s["mult"] == 3], [0.0] * 3)
 
 
 class RelaxedScanOverThreeCoordinates(unittest.TestCase):

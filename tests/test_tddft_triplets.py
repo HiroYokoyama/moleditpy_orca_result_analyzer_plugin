@@ -340,7 +340,9 @@ class TestMultireferenceRoots(unittest.TestCase):
         )
         with open(path, encoding="utf-8") as handle:
             shown, every = G.tddft_window_states(_tddft_data(handle.read()))
-        self.assertEqual([(s["mult"], s["root"]) for s in shown], [(3, 0), (1, 1), (3, 1)])
+        self.assertEqual(
+            [(s["mult"], s["root"]) for s in shown], [(3, 0), (1, 1), (3, 1)]
+        )
         self.assertEqual(shown, every)
 
     def test_a_spectrum_from_another_root_does_not_change_the_energies(self):
