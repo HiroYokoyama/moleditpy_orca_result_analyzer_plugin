@@ -502,9 +502,15 @@ class OrcaResultAnalyzerDialog(QDialog):
         # Job selector: only shown for compound / $new_job outputs
         self.cmb_job = QComboBox()
         self.cmb_job.setToolTip("Which job of this multi-job output to analyse")
+        # The keyword line can be long; it must not widen the window.
+        self.cmb_job.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.cmb_job.setMinimumContentsLength(20)
         self.cmb_job.currentIndexChanged.connect(lambda idx: self.select_job(idx))
         self.cmb_job.setVisible(False)
         file_info_layout.addWidget(self.cmb_job)
+        self._refresh_job_selector()
 
         # Initial call to update labels
         self.update_file_info_labels()

@@ -18,6 +18,7 @@ version are worth checking.
 ### Fixed
 
 - CASSCF and NEVPT2 states of another multiplicity than the ground state were missing, because ORCA lists them only in its table of transition energies. All roots are listed now, with multiplicity and root number, and the `States` selector of the TD-DFT window narrows them to one multiplicity. In a TD-DFT run with triplets it shows those as well.
+- The job selector of a `$new_job` or compound output was missing when the file was opened from the main window or dropped there; only the last job could be seen.
 
 ## 6.4.0 — 2026-12-23
 
