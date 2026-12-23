@@ -1047,24 +1047,22 @@ class _StructureParsingMixin:
                 f"{m.group(1)} ({'-'.join(re.findall(r'[0-9]+', m.group(2)))})"
                 for m in rows
             )
-            point = {"coord": float(rows[0].group(3))}
-            if len(rows) == 2:
-                point["coord2"] = float(rows[1].group(3))
-            points.append(point)
+            points.append({"coords": [float(m.group(3)) for m in rows]})
         return labels, points
 
     @staticmethod
     def _set_scan_position(step, point, labels):
         """Give *step* the coordinate(s) of its scan point."""
-        step["scan_coord"] = point["coord"]
-        if "coord2" in point:
-            step["scan_coord2"] = point["coord2"]
-            if len(labels) == 2:
-                step["scan_labels"] = labels
+        coords = point["coords"]
+        step["scan_coord"] = coords[0]
+        for n, value in enumerate(coords[1:], 2):
+            step[f"scan_coord{n}"] = value
+        if len(coords) > 1 and len(labels) == len(coords):
+            step["scan_labels"] = labels
 
     def parse_scan_results_table(self):
         """
-        Parses the specific 1D scan summary table from the ORCA output.
+        Give the steps their coordinates from the scan's summary table.
         """
         data_start = -1
         # Search from reverse for the summary table
@@ -1092,10 +1090,8 @@ class _StructureParsingMixin:
             parts = line.split()
             if len(parts) >= 2:
                 try:
-                    row = {"coord": float(parts[0]), "energy": float(parts[-1])}
-                    if len(parts) == 3:
-                        row["coord2"] = float(parts[1])
-                    table_vals.append(row)
+                    values = [float(part) for part in parts]
+                    table_vals.append({"coords": values[:-1], "energy": values[-1]})
                 except (IndexError, TypeError, ValueError):
                     # Non-numeric line after data = end of table
                     if table_vals:
@@ -1118,7 +1114,6 @@ class _StructureParsingMixin:
                         "scan_step_id": idx,
                         "step": idx,
                         "energy": v["energy"],
-                        "scan_coord": v["coord"],
                         "atoms": [],
                         "coords": [],
                     }

@@ -254,12 +254,16 @@ Image     E(Eh)   dE(kcal/mol)  max(|Fp|)  RMS(Fp)
 
 class TestQuasiRestrictedOrbitals(unittest.TestCase):
     def test_their_table_does_not_replace_the_orbitals(self):
-        text = _read("o2-opt_orb.out")
-        extra = "\nOrbital Energies of Quasi-Restricted MO's\n" + "-" * 41 + "\n"
-        self.assertEqual(
-            len(_parse(text + extra)["orbital_energies"]),
-            len(_parse(text)["orbital_energies"]),
-        )
+        title = "Orbital Energies of Quasi-Restricted MO's"
+        for name in ("uno_orca6.out", "uno_orca7.out", "bs_tddft_orca6.out"):
+            with self.subTest(name):
+                text = _read(f"job_outputs/{name}")
+                self.assertIn(title, text)
+                orbitals = _parse(text)["orbital_energies"]
+                self.assertEqual({o["spin"] for o in orbitals}, {"alpha", "beta"})
+                self.assertEqual(
+                    orbitals, _parse(text.replace(title, "-"))["orbital_energies"]
+                )
 
 
 class OpenShellNboTables(unittest.TestCase):
@@ -359,8 +363,17 @@ class CasscfRun(unittest.TestCase):
         data = _parse(_read("real_outputs/h2co_nevpt2.out"))
         # The mean over the four averaged states, as ORCA's final energy.
         self.assertEqual(data["scf_energy"], -113.956523665943)
-        states = [(s["state"], s["mult"], s["energy_ev"]) for s in data["tddft"]]
-        self.assertEqual(states, [(1, 1, 4.277542)])
+        states = [(s["mult"], s["root"], s["energy_cm"]) for s in data["tddft"]]
+        # The triplets have no line in the spectrum, only in the root table.
+        self.assertEqual(states, [(3, 0, 31093.2), (1, 1, 34500.7), (3, 1, 51527.2)])
+        self.assertAlmostEqual(data["tddft"][0]["energy_ev"], 3.8551, places=4)
+
+    def test_a_casscf_run_lists_the_triplet(self):
+        states = _parse(self.text)["tddft"]
+        self.assertEqual(
+            [(s["state"], s["mult"], s["energy_cm"]) for s in states],
+            [(1, 3, 28688.6), (2, 1, 31806.5)],
+        )
 
     def test_a_single_block_sets_the_multiplicity(self):
         text = _read("real_outputs/h2co_casscf.out")
@@ -414,6 +427,75 @@ class RelaxedScanOverTwoCoordinates(unittest.TestCase):
         steps = _parse(_read("ethane-scan.out"))["scan_steps"]
         self.assertTrue(any(s.get("scan_coord") is not None for s in steps))
         self.assertFalse(any("scan_coord2" in s for s in steps))
+
+
+class RootsOfMultireferenceRuns(unittest.TestCase):
+    """The root table lists every multiplicity, the spectrum the ground state's."""
+
+    def _states(self, name):
+        return _parse(_read(f"job_outputs/{name}"))["tddft"]
+
+    def test_a_triplet_ground_state(self):
+        states = self._states("o2_nevpt2_orca6.out")
+        self.assertEqual(
+            [(s["state"], s["mult"], s["root"], s["energy_cm"]) for s in states],
+            [
+                (1, 1, 0, 8157.8),
+                (2, 1, 1, 8157.8),
+                (3, 1, 2, 14620.8),
+                (4, 3, 1, 50483.3),
+            ],
+        )
+
+    def test_quasi_degenerate_nevpt2(self):
+        states = self._states("casscf_qdnevpt2_orca6.out")
+        self.assertEqual(
+            [(s["mult"], s["root"], s["energy_cm"]) for s in states],
+            [
+                (3, 0, 30086.8),
+                (1, 1, 33527.4),
+                (3, 1, 51499.1),
+                (3, 2, 69212.3),
+                (1, 2, 72257.4),
+            ],
+        )
+        self.assertEqual(states[-1]["osc"], 0.059170847)
+
+    def test_the_spin_orbit_tables_are_not_mixed_in(self):
+        for name in ("casscf_soc_orca6.out", "casscf_soc_orca7.out"):
+            with self.subTest(name):
+                states = self._states(name)
+                self.assertEqual(len(states), 5)
+                self.assertEqual(states[-1]["osc"], 0.058999904)
+                triplets = [s["osc"] for s in states if s["mult"] == 3]
+                self.assertEqual(triplets, [0.0] * 3)
+
+
+class RelaxedScanOverThreeCoordinates(unittest.TestCase):
+    """H2O2 over a bond, a dihedral and an angle, two values each."""
+
+    WANT = tuple(
+        (r, d, a) for r in (1.4, 1.5) for d in (100.0, 120.0) for a in (98.0, 104.0)
+    )
+
+    def _points(self, text):
+        points = [s for s in _parse(text)["scan_steps"] if s["type"] == "opt_final"]
+        keys = ("scan_coord", "scan_coord2", "scan_coord3")
+        return points, [tuple(p[k] for k in keys) for p in points]
+
+    def test_each_point_has_all_coordinates(self):
+        points, found = self._points(_read("job_outputs/scan3d_orca6.out"))
+        self.assertEqual(found, list(self.WANT))
+        self.assertEqual(
+            points[0]["scan_labels"],
+            ("Bond (1-0)", "Dihedral (3-1-0-2)", "Angle (1-0-2)"),
+        )
+        self.assertAlmostEqual(points[3]["energy"], -149.83731548, places=7)
+
+    def test_a_scan_still_running_has_them_too(self):
+        text = _read("job_outputs/scan3d_orca6.out")
+        text = text[: [m.start() for m in re.finditer("SURFACE SCAN STEP", text)][5]]
+        self.assertEqual(self._points(text)[1], list(self.WANT[:5]))
 
 
 class RealNebTsPath(unittest.TestCase):

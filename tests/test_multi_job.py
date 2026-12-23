@@ -158,7 +158,10 @@ class TestJobSelector(unittest.TestCase):
             patcher = patch.object(self.dlg, name)
             patcher.start()
             self.addCleanup(patcher.stop)
-        self.dlg._refresh_job_selector()
+
+    def test_a_window_opened_with_a_file_lists_its_jobs(self):
+        self.assertEqual(self.dlg.cmb_job.count(), 2)
+        self.assertEqual(self.dlg.cmb_job.currentIndex(), 1)
 
     def test_selecting_a_job_swaps_the_data_every_dialog_reads(self):
         last = self.parser.data

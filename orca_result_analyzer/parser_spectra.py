@@ -13,6 +13,13 @@ IMAGINARY_FREQ_THRESHOLD = 10.0
 #: "7a ->   8b  : ..."; a gradient run also prints "=> Orbital Window: 1...4 -> 5...23".
 _TRANSITION = re.compile(r"\d+[ab]?\s*->\s*\d+[ab]?\s*:")
 
+#: CASSCF or NEVPT2 roots of every multiplicity, counted from the lowest one.
+_ROOT_TABLE = re.compile(r"^\s*\S+ TRANSITION ENERGIES\s*$")
+_LOWEST_ROOT = re.compile(r"^LOWEST ROOT \(ROOT\s+(\d+)\s*,\s*MULT\s+(\d+)\)")
+_ROOT_ROW = re.compile(
+    r"^\s*(\d+):\s+(\d+)\s+(\d+)\s+-?\d+\.\d+\s+-?\d+\.\d+\s+(-?\d+\.\d+)\s*$"
+)
+
 
 def classify_imaginary(freqs):
     """Every negative frequency, as ORCA flags ***imaginary mode*** and cclib reports it; and the soft ones."""
@@ -220,6 +227,30 @@ class _SpectraParsingMixin:
 
                 curr += 1
 
+    def _multireference_roots(self):
+        """(first line, (mult, root) of the lowest root, states) of the last root table."""
+        starts = [i for i, l in enumerate(self.lines) if _ROOT_TABLE.match(l)]
+        lowest, states = None, []
+        for line in self.lines[starts[-1] + 2 :] if starts else []:
+            head = _LOWEST_ROOT.match(line)
+            row = _ROOT_ROW.match(line)
+            if head:
+                lowest = (int(head.group(2)), int(head.group(1)))
+            elif row:
+                states.append(
+                    {
+                        "state": int(row.group(1)),
+                        "root": int(row.group(2)),
+                        "mult": int(row.group(3)),
+                        # The eV column has only three decimals.
+                        "energy_ev": float(row.group(4)) / 8065.54425,
+                        "energy_cm": float(row.group(4)),
+                    }
+                )
+            elif states or line.startswith("---"):
+                break
+        return (starts[-1] if starts else 0), lowest, states
+
     def parse_tddft(self):
         """
         Parse TD-DFT/TDA excited states and spectra (Absorption/CD).
@@ -229,6 +260,9 @@ class _SpectraParsingMixin:
         - Handles '0-1A -> 1-1A' transition lines and auto-calculates eV from nm.
         - Every state carries 'mult'; states of another multiplicity than the
           ground state (triplets of a closed-shell run) keep zero strengths.
+        - A strength is None when the run prints no table of it.
+        - CASSCF and NEVPT2 roots carry 'root', ORCA's number within their
+          multiplicity, and are excitations from the lowest root of all.
         - Spin-flip states carry 'spin_flip' and are excitations from the lowest
           spin-flip state, as in ORCA's spectrum, not from the high-spin reference.
           That state, and any degenerate with it (zero energy), is not listed.
@@ -245,12 +279,12 @@ class _SpectraParsingMixin:
                     "energy_ev": 0.0,
                     "energy_nm": 0.0,
                     "energy_cm": 0.0,
-                    "osc": 0.0,  # Default (usually Length)
-                    "osc_len": 0.0,  # Length Gauge
-                    "osc_vel": 0.0,  # Velocity Gauge
-                    "rotatory_strength": 0.0,  # Default (usually Length)
-                    "rot_len": 0.0,  # Length Gauge
-                    "rot_vel": 0.0,  # Velocity Gauge
+                    "osc": None,  # Default (usually Length)
+                    "osc_len": None,  # Length Gauge
+                    "osc_vel": None,  # Velocity Gauge
+                    "rotatory_strength": None,  # Default (usually Length)
+                    "rot_len": None,  # Length Gauge
+                    "rot_vel": None,  # Velocity Gauge
                     "transitions": [],
                 }
             return states_dict[(mult, idx)]
@@ -312,7 +346,7 @@ class _SpectraParsingMixin:
                     if match_mult and (spin_flip or not unrestricted):
                         current_mult = int(match_mult.group(1))
                     elif spin_flip and match_s2:
-                        # ORCA 6.0 and older print no Mult here.
+                        # ORCA 5 prints no Mult here.
                         current_mult = _nearest_multiplicity(
                             float(match_s2.group(1)), ground_mult
                         )
@@ -352,6 +386,13 @@ class _SpectraParsingMixin:
         if spin_flip:
             self._refer_to_spin_flip_ground_state(states_dict)
 
+        lowest_root = None
+        if not singlet_heads:
+            first, lowest_root, roots = self._multireference_roots()
+            run_start = max(run_start, first)
+            for root in roots:
+                get_state(root["root"], root["mult"]).update(root)
+
         def table_state(idx, mult):
             # Spin-flip states share one numbering, whatever multiplicity a row has.
             if spin_flip:
@@ -361,6 +402,7 @@ class _SpectraParsingMixin:
         # -------------------------------------------------------------------------
         # PASS 2: Parse Summary Tables (All Gauges)
         # -------------------------------------------------------------------------
+        printed = set()  # the strengths this run has a table of
 
         def parse_summary_table(start_idx, data_key):
             curr = start_idx + 1
@@ -391,6 +433,7 @@ class _SpectraParsingMixin:
 
             if not header_found:
                 return
+            printed.add(data_key)
 
             # 2. Parse the data rows
             data_parsing_started = False
@@ -442,6 +485,14 @@ class _SpectraParsingMixin:
                             src = re.match(r"^\d+-(\d+)", parts[arrow_idx - 1])
                             dst = re.match(r"^\d+-(\d+)", target_state_str)
                             row_mult = int(dst.group(1)) if dst else ground_mult
+                            if lowest_root and src:
+                                initial = re.match(r"^(\d+)", parts[arrow_idx - 1])
+                                if lowest_root != (
+                                    int(src.group(1)),
+                                    int(initial.group(1)),
+                                ):
+                                    curr += 1
+                                    continue
                             if src and dst and src.group(1) != dst.group(1):
                                 match = None
                                 if spin_flip:
@@ -592,6 +643,13 @@ class _SpectraParsingMixin:
         # FINALIZATION: Fix Missing Units & Sort
         # -------------------------------------------------------------------------
         all_items = list(states_dict.values())
+
+        # A state missing from a printed table is forbidden; without the table
+        # its strength is unknown and stays None.
+        for item in all_items:
+            for key in printed:
+                if item[key] is None:
+                    item[key] = 0.0
 
         # 1. Auto-Calculate Missing eV from nm
         for item in all_items:

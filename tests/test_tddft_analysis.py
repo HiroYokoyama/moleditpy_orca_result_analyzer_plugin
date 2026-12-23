@@ -70,9 +70,13 @@ class _TDDFTCase(unittest.TestCase):
         self.host.context = self.context
         self.host.file_path = os.path.join(self.tmp, "job.out")
 
-        self.dlg = T.TDDFTDialog(self.host, _excitations())
-        self.dlg.parent = lambda: self.host
-        self.dlg.settings_file = self.settings_path
+        self.dlg = self._dialog(_excitations())
+
+    def _dialog(self, states):
+        dlg = T.TDDFTDialog(self.host, states)
+        dlg.parent = lambda: self.host
+        dlg.settings_file = self.settings_path
+        return dlg
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -699,6 +703,72 @@ class TestInfoPanel(_TDDFTCase):
 
     def test_clearing_the_panel_does_not_raise(self):
         self.dlg._clear_info_panel()
+
+
+class TestStrengthsWithoutATable(_TDDFTCase):
+    def _without_velocity(self):
+        states = _excitations()
+        for state in states:
+            state["osc_vel"] = None
+        return states
+
+    def test_the_plot_says_so_instead_of_drawing_zeros(self):
+        dlg = self._dialog(self._without_velocity())
+        self.assertEqual(dlg.spectrum.empty_note, "")
+        dlg.combo_gauge.setCurrentIndex(1)
+        dlg.switch_spectrum_type()
+        self.assertIn("no table", dlg.spectrum.empty_note)
+
+    def test_the_report_says_not_available(self):
+        dlg = self._dialog(self._without_velocity())
+        path = os.path.join(self.tmp, "report.txt")
+        with patch.object(T.QFileDialog, "getSaveFileName", return_value=(path, "")):
+            dlg.save_orca_report()
+        with open(path, encoding="utf-8") as handle:
+            self.assertIn("V=      N/A", handle.read())
+
+
+class TestStatesOfSeveralMultiplicities(_TDDFTCase):
+    def _states(self):
+        singlet, triplet = _excitations()
+        singlet.update(mult=1, state=2, root=1)
+        triplet.update(mult=3, state=1, root=0, osc_len=0.0)
+        return [triplet, singlet]
+
+    def test_the_selector_narrows_the_list(self):
+        states = self._states()
+        dlg = self._dialog(states)
+        names = [name for name, _states in dlg._state_choices]
+        self.assertEqual(names, ["Singlets", "Triplets", "All states"])
+        self.assertEqual(dlg.combo_states.currentIndex(), 2)
+        dlg.combo_states.setCurrentIndex(1)
+        dlg.on_states_changed()
+        self.assertEqual(dlg.excitations, [states[0]])
+
+    def test_the_title_names_multiplicity_and_root(self):
+        titles = [T.state_title(s) for s in self._states()]
+        self.assertEqual(
+            titles,
+            ["Excited State 1 (Triplet, root 0)", "Excited State 2 (Singlet, root 1)"],
+        )
+
+    def test_states_sharing_a_number_are_told_apart(self):
+        states = self._states()
+        states[1]["state"] = 1
+        dlg = self._dialog(states)
+        dlg._sync_state_combo(dict(states[1]))
+        self.assertEqual(dlg.combo_state.currentIndex(), 2)
+
+    def test_the_stick_list_keeps_states_without_a_strength(self):
+        dlg = self._dialog(self._states())
+        dlg.combo_states.setCurrentIndex(1)
+        dlg.on_states_changed()
+        path = os.path.join(self.tmp, "sticks.csv")
+        self.assertTrue(dlg.spectrum.save_sticks_csv(path))
+        with open(path, encoding="utf-8") as handle:
+            rows = list(csv.reader(handle))
+        self.assertEqual(rows[0][2:], ["State", "Multiplicity", "Root"])
+        self.assertEqual(rows[1][1:], ["0.0", "1", "3", "0"])
 
 
 if __name__ == "__main__":

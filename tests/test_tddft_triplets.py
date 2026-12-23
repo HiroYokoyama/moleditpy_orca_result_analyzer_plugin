@@ -116,14 +116,12 @@ class TestSpectrumWindowShowsOnlySpinAllowedStates(unittest.TestCase):
             dlg.show_tddft()
         self.assertEqual(sub.call_args[0][1], states)
 
-    def test_triplets_alone_do_not_open_an_empty_window(self):
+    def test_triplets_alone_are_shown(self):
         states = [s for s in _states() if s["mult"] == 3]
         dlg = self._dialog({"mult": 1, "tddft": states})
         with patch.object(G, "TDDFTDialog") as sub:
-            with patch.object(G.QMessageBox, "warning") as warn:
-                dlg.show_tddft()
-        sub.assert_not_called()
-        warn.assert_called_once()
+            dlg.show_tddft()
+        self.assertEqual(sub.call_args[0][1], states)
 
 
 def _tddft(text):
@@ -206,7 +204,7 @@ class TestSpinFlipStates(unittest.TestCase):
             self.assertAlmostEqual(state["energy_ev"], ev, places=4)
         self.assertAlmostEqual(states[1]["energy_nm"], 483.0, places=1)
 
-    def test_an_orca_6_0_run_without_mult_takes_it_from_s2(self):
+    def test_a_run_without_mult_takes_it_from_s2(self):
         text = self.text.replace(" Mult 1", "").replace(" Mult 3", "")
         states = _tddft_data(text)["tddft"]
         self.assertEqual(
@@ -251,6 +249,124 @@ Level              : Relaxed density
 State              :   2
 Multiplicity       :   3
 """
+
+
+class TestSpinFlipOfOrca5(unittest.TestCase):
+    """The layout of a published ORCA 5.0.1 run of CH2 from its triplet."""
+
+    TEXT = """
+                         Program Version 5.0.1 -  RELEASE  -
+
+ Multiplicity           Mult            ....    3
+
+---------------------
+SF-TDA EXCITED STATES
+---------------------
+
+the weight of the individual excitations are printed if larger than 1.0e-02
+
+(SPIN-FLIP GROUND STATE)
+STATE  1:  E=   0.000023 au      0.001 eV        5.2 cm**-1 <S**2> =   0.012641
+     4a ->   3b  :     0.996040 (c= -0.99801806)
+
+STATE  2:  E=   0.087931 au      2.393 eV    19298.7 cm**-1 <S**2> =   1.996135
+     2a ->   3b  :     0.459513 (c=  0.67787362)
+     4a ->   4b  :     0.534592 (c= -0.73115804)
+
+-----------------------------------------------------------------------------
+         ABSORPTION SPECTRUM VIA TRANSITION ELECTRIC DIPOLE MOMENTS
+-----------------------------------------------------------------------------
+State   Energy    Wavelength  fosc         T2        TX        TY        TZ
+        (cm-1)      (nm)                 (au**2)    (au)      (au)      (au)
+-----------------------------------------------------------------------------
+   2   19293.6    518.3   0.000391708   0.00668   0.00000   0.00000   0.08175
+
+-----------------------------------------------------------------------------
+         ABSORPTION SPECTRUM VIA TRANSITION VELOCITY DIPOLE MOMENTS
+-----------------------------------------------------------------------------
+State   Energy    Wavelength   fosc        P2         PX        PY        PZ
+        (cm-1)      (nm)                 (au**2)     (au)      (au)      (au)
+-----------------------------------------------------------------------------
+   2   19293.6    518.3   0.003250747   0.00043  -0.00000  -0.00000  -0.02070
+
+-------------------------------------------------------------------
+                             CD SPECTRUM
+-------------------------------------------------------------------
+State  Energy     Wavelength     R         MX        MY        MZ
+       (cm-1)       (nm)     (1e40*cgs)   (au)      (au)      (au)
+-------------------------------------------------------------------
+   2   19293.6    518.3      0.00000   0.00823  -0.00527  -0.00000
+
+"""
+
+    def test_the_state_is_read_from_every_table(self):
+        (state,) = _tddft(self.TEXT)
+        self.assertEqual((state["state"], state["mult"]), (2, 3))
+        self.assertTrue(state["spin_flip"])
+        self.assertAlmostEqual(state["energy_ev"], 2.3921, places=4)
+        self.assertEqual(state["osc"], 0.000391708)
+        self.assertEqual(state["osc_vel"], 0.003250747)
+        self.assertEqual(state["rot_len"], 0.0)
+
+    def test_this_version_has_no_velocity_table_of_the_cd_spectrum(self):
+        self.assertIsNone(_tddft(self.TEXT)[0]["rot_vel"])
+
+
+class TestStrengthsWithoutATable(unittest.TestCase):
+    """EOM-CCSD in ORCA 6 prints one table, that of the dipole length."""
+
+    @classmethod
+    def setUpClass(cls):
+        path = os.path.join(
+            os.path.dirname(__file__), "sample_outputs", "job_outputs", "eom_orca6.out"
+        )
+        with open(path, encoding="utf-8") as handle:
+            cls.states = _tddft(handle.read())
+
+    def test_they_are_unknown_not_zero(self):
+        self.assertEqual(self.states[1]["osc"], 0.003477254)
+        for state in self.states:
+            for key in ("osc_vel", "rot_len", "rot_vel", "rotatory_strength"):
+                self.assertIsNone(state[key], key)
+
+
+class TestMultireferenceRoots(unittest.TestCase):
+    def test_the_window_shows_every_root(self):
+        path = os.path.join(
+            os.path.dirname(__file__),
+            "sample_outputs",
+            "job_outputs",
+            "casscf_nevpt2_orca6.out",
+        )
+        with open(path, encoding="utf-8") as handle:
+            shown, every = G.tddft_window_states(_tddft_data(handle.read()))
+        self.assertEqual(
+            [(s["mult"], s["root"]) for s in shown], [(3, 0), (1, 1), (3, 1)]
+        )
+        self.assertEqual(shown, every)
+
+    def test_a_spectrum_from_another_root_does_not_change_the_energies(self):
+        text = """
+SA-CASSCF TRANSITION ENERGIES
+------------------------------
+
+LOWEST ROOT (ROOT 0 ,MULT 3) =   -149.700000000 Eh -4073.5 eV
+
+STATE   ROOT MULT  DE/a.u.    DE/eV    DE/cm**-1
+   1:    0    1   0.036749     1.000   8065.5
+   2:    1    1   0.055124     1.500  12098.3
+
+         ABSORPTION SPECTRUM VIA TRANSITION ELECTRIC DIPOLE MOMENTS
+----------------------------------------------------------------------------
+     Transition      Energy     Energy  Wavelength fosc(D2)      D2
+                      (eV)      (cm-1)    (nm)                 (au**2)
+----------------------------------------------------------------------------
+  0-1A  ->  1-1A    0.500000    4032.8  2479.7   0.100000000   0.10000
+
+"""
+        states = _tddft(text)
+        self.assertEqual([s["energy_cm"] for s in states], [8065.5, 12098.3])
+        self.assertEqual([s["osc"] for s in states], [0.0, 0.0])
 
 
 class TestGradientOfAnExcitedState(unittest.TestCase):

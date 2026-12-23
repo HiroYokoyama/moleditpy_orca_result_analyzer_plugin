@@ -157,12 +157,17 @@ Match what `parser.py` actually produces, or tests pass against fiction:
   `label`.
 - An open-shell NBO run has entries for both spin sets, each with a `spin` key
   ("alpha"/"beta"), and `nbo_totals_beta` beside `nbo_totals`.
-- A scan over two coordinates gives each step `scan_coord2` and `scan_labels`.
+- A scan over several coordinates gives each step `scan_coord2`, `scan_coord3`, ...
+  and `scan_labels`.
 - Spin-flip TD-DFT states carry `spin_flip`; their energies count from the lowest
   spin-flip state, which is not listed, nor is a state degenerate with it.
 - FMO rows label atoms with a single `"0-C"` token.
 - TD-DFT states carry `mult`; triplets of a closed-shell run are included with
-  zero strengths, and `show_tddft` passes on only the ground-state multiplicity.
+  zero strengths, and the window opens on the ground-state multiplicity.
+- A strength (`osc_len`, `osc_vel`, `rot_len`, `rot_vel`, ...) is None when the output
+  has no such table, and 0.0 when the table does not list the state.
+- CASSCF and NEVPT2 states carry `root` and take their number and energy from the last
+  "TRANSITION ENERGIES" table, which is the only place that lists other multiplicities.
 - `atoms` stays a list of symbols; ghosts are flagged in the parallel
   `atom_ghost` list and in each `nmr_shielding` entry's `ghost`.
 - Top-level keys are the last job of a `$new_job` / compound run; `jobs` holds

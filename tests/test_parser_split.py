@@ -81,6 +81,7 @@ _EXPECTED = {
         _pspec._SpectraParsingMixin,
         [
             "parse_nmr",
+            "_multireference_roots",
             "parse_tddft",
             "_refer_to_spin_flip_ground_state",
             "parse_thermal",
