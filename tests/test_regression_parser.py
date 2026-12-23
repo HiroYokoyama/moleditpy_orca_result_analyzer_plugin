@@ -359,8 +359,19 @@ class CasscfRun(unittest.TestCase):
         data = _parse(_read("real_outputs/h2co_nevpt2.out"))
         # The mean over the four averaged states, as ORCA's final energy.
         self.assertEqual(data["scf_energy"], -113.956523665943)
-        states = [(s["state"], s["mult"], s["energy_ev"]) for s in data["tddft"]]
-        self.assertEqual(states, [(1, 1, 4.277542)])
+        states = [(s["mult"], s["root"], s["energy_cm"]) for s in data["tddft"]]
+        # The triplets have no line in the spectrum, only in the root table.
+        self.assertEqual(
+            states, [(3, 0, 31093.2), (1, 1, 34500.7), (3, 1, 51527.2)]
+        )
+        self.assertAlmostEqual(data["tddft"][0]["energy_ev"], 3.8551, places=4)
+
+    def test_a_casscf_run_lists_the_triplet(self):
+        states = _parse(self.text)["tddft"]
+        self.assertEqual(
+            [(s["state"], s["mult"], s["energy_cm"]) for s in states],
+            [(1, 3, 28688.6), (2, 1, 31806.5)],
+        )
 
     def test_a_single_block_sets_the_multiplicity(self):
         text = _read("real_outputs/h2co_casscf.out")
@@ -414,6 +425,31 @@ class RelaxedScanOverTwoCoordinates(unittest.TestCase):
         steps = _parse(_read("ethane-scan.out"))["scan_steps"]
         self.assertTrue(any(s.get("scan_coord") is not None for s in steps))
         self.assertFalse(any("scan_coord2" in s for s in steps))
+
+
+class RelaxedScanOverThreeCoordinates(unittest.TestCase):
+    """H2O2 over a bond, a dihedral and an angle, two values each."""
+
+    WANT = [(r, d, a) for r in (1.4, 1.5) for d in (100.0, 120.0) for a in (98.0, 104)]
+
+    def _points(self, text):
+        points = [s for s in _parse(text)["scan_steps"] if s["type"] == "opt_final"]
+        keys = ("scan_coord", "scan_coord2", "scan_coord3")
+        return points, [tuple(p[k] for k in keys) for p in points]
+
+    def test_each_point_has_all_coordinates(self):
+        points, found = self._points(_read("job_outputs/scan3d_orca6.out"))
+        self.assertEqual(found, self.WANT)
+        self.assertEqual(
+            points[0]["scan_labels"],
+            ("Bond (1-0)", "Dihedral (3-1-0-2)", "Angle (1-0-2)"),
+        )
+        self.assertAlmostEqual(points[3]["energy"], -149.83731548, places=7)
+
+    def test_a_scan_still_running_has_them_too(self):
+        text = _read("job_outputs/scan3d_orca6.out")
+        text = text[: [m.start() for m in re.finditer("SURFACE SCAN STEP", text)][5]]
+        self.assertEqual(self._points(text)[1], self.WANT[:5])
 
 
 class RealNebTsPath(unittest.TestCase):

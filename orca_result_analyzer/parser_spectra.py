@@ -346,7 +346,7 @@ class _SpectraParsingMixin:
                     if match_mult and (spin_flip or not unrestricted):
                         current_mult = int(match_mult.group(1))
                     elif spin_flip and match_s2:
-                        # ORCA 6.0 and older print no Mult here.
+                        # ORCA 5 prints no Mult here.
                         current_mult = _nearest_multiplicity(
                             float(match_s2.group(1)), ground_mult
                         )
