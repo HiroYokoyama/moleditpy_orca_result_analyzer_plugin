@@ -3,6 +3,7 @@
 import logging
 import math
 import os
+from datetime import datetime
 
 import numpy as np
 from PySide6.QtWidgets import (
@@ -29,13 +30,16 @@ from .utils import get_default_export_path, notify
 EV_NM = 1239.84193
 
 
-def density_of_states(energies, grid, fwhm):
-    """States per eV on *grid*: one normalised Gaussian of width *fwhm* per level."""
+def density_of_states(energies, grid, fwhm, weights=None):
+    """States per eV on *grid*: one normalised Gaussian of width *fwhm* per level.
+
+    *weights*, such as occupations, replace the 1 of each level.
+    """
     grid = np.asarray(grid, dtype=float)
     sigma = fwhm / (2.0 * math.sqrt(2.0 * math.log(2.0)))
     total = np.zeros_like(grid)
-    for energy in energies:
-        total += np.exp(-0.5 * ((grid - energy) / sigma) ** 2)
+    for energy, weight in zip(energies, weights or [1.0] * len(energies)):
+        total += weight * np.exp(-0.5 * ((grid - energy) / sigma) ** 2)
     return total / (sigma * math.sqrt(2.0 * math.pi))
 
 
@@ -181,8 +185,9 @@ class DosDialog(_CurveDialog):
             headers += [f"DOS{name} (1/eV)", f"Occupied{name} (1/eV)"]
             columns += [
                 weight * density_of_states([e for e, _o in shifted], grid, fwhm),
-                weight
-                * density_of_states([e for e, o in shifted if o > 0.1], grid, fwhm),
+                density_of_states(
+                    [e for e, _o in shifted], grid, fwhm, [o for _e, o in shifted]
+                ),
             ]
         return headers, columns
 
@@ -222,6 +227,16 @@ class DosDialog(_CurveDialog):
         self.canvas.draw_idle()
 
 
+def _file_label(path):
+    """Name and date of a file."""
+    try:
+        written = datetime.fromtimestamp(os.path.getmtime(path))
+    except (OSError, ValueError, OverflowError) as e:
+        logging.warning("Could not read the date of %s: %s", path, e)
+        return os.path.basename(path)
+    return f"{os.path.basename(path)}, written {written:%Y-%m-%d %H:%M}"
+
+
 class EsdDialog(_CurveDialog):
     """Spectrum, rate constant and settings of an ORCA_ESD run."""
 
@@ -243,8 +258,11 @@ class EsdDialog(_CurveDialog):
         self.chk_norm.toggled.connect(self.redraw)
         self.controls.addWidget(self.chk_norm)
         self.controls.addStretch()
-        if esd["rows"]:
-            table = _make_table(["Quantity", "Value"], esd["rows"])
+        rows = list(esd["rows"])
+        if esd.get("spectrum"):  # another run may have left a file of the same name
+            rows.append(["Spectrum file", _file_label(esd["path"])])
+        if rows:
+            table = _make_table(["Quantity", "Value"], rows)
             table.setMaximumHeight(200)
             self.root.addWidget(table)
         self._add_buttons()

@@ -1762,6 +1762,13 @@ class OrcaResultAnalyzerDialog(QDialog):
                 "the keyword LargePrint or with Print[P_MOs] 1 in the output block.",
             )
             return
+        old = getattr(self, "density_dlg", None)
+        if old is not None:  # it saves its settings, which the new one reads
+            try:
+                old.close()
+            except RuntimeError as e:
+                logging.warning("Could not close the density window: %s", e)
+        self.load_structure_3d()
         self._replace_dialog("density_dlg", DensityDialog(self))
 
     def show_dos(self):

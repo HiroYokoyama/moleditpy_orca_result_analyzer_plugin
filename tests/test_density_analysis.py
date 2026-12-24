@@ -34,6 +34,21 @@ def _data(**changes):
     return data
 
 
+def _engine(exponent=0.8):
+    """One normalized s Gaussian at the origin."""
+    return gui_harness.load_isolated("mo_engine").BasisSetEngine(
+        [
+            {
+                "type": 0,
+                "center": np.zeros(3),
+                "exps": np.array([exponent]),
+                "coeffs": np.array([1.0]),
+                "cartesian": False,
+            }
+        ]
+    )
+
+
 class _Case(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -99,6 +114,7 @@ class TestDrawing(_Case):
             "surface": "surface",
             "values": np.array([-0.05, 0.02]),
             "source": (1, 2, 3),
+            "digest": "abc",
         }
         dialog.fit_range()
         return dialog
@@ -132,7 +148,7 @@ class TestDrawing(_Case):
         dialog._map_potential.assert_not_called()
         dialog.spin_iso.setValue(0.004)
         dialog._isovalue_entered()
-        dialog._map_potential.assert_called_once_with("a.cube", (1, 2, 3))
+        dialog._map_potential.assert_called_once_with("a.cube", (1, 2, 3), "abc")
 
     def test_changing_the_kind_clears_the_picture(self):
         dialog = self._with_potential()
@@ -144,48 +160,123 @@ class TestDrawing(_Case):
 class TestReuse(_Case):
     def setUp(self):
         super().setUp()
-        self.output = os.path.join(self.tmp, "job.out")
         self.cube = os.path.join(self.tmp, "job_electron_density.cube")
-        self._write(self.output, "output", 100)
 
-    def _write(self, path, text, age):
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(text)
-        os.utime(path, (1e9 - age, 1e9 - age))
+    def _stamp(self, digest="abc", grid=60, margin="4.0", version=A.PLUGIN_VERSION):
+        with open(self.cube, "w", encoding="utf-8") as fh:
+            fh.write(
+                f"ORCA Result Analyzer Cube File: MO Electron density [{digest}]\n"
+                f"ORCA Result Analyzer v{version} grid={grid} margin={margin}\n"
+            )
 
-    def _dialog(self, **changes):
-        dialog = super()._dialog(**changes)
-        dialog.parent_dlg.parser.filename = self.output
-        return dialog
-
-    def _stamp(self, grid=60, margin="4.0", version=A.PLUGIN_VERSION, age=0):
-        text = f"t\nORCA Result Analyzer v{version} grid={grid} margin={margin}\n"
-        self._write(self.cube, text, age)
-
-    def test_cube_is_reused_only_for_the_same_output_grid_and_version(self):
+    def test_cube_is_reused_only_for_the_same_density_grid_and_version(self):
         dialog = self._dialog()
-        self.assertFalse(dialog._cube_reusable(self.cube))
+        self.assertFalse(dialog._cube_reusable(self.cube, "abc"))
         self._stamp()
-        self.assertTrue(dialog._cube_reusable(self.cube))
+        self.assertTrue(dialog._cube_reusable(self.cube, "abc"))
         for changed in (
+            {"digest": "abd"},  # another molecule, geometry or set of orbitals
             {"grid": 40},
             {"margin": "3.0"},
             {"version": "1.0.0"},
-            {"age": 200},  # the job was run again
         ):
             with self.subTest(changed=changed):
                 self._stamp(**changed)
-                self.assertFalse(dialog._cube_reusable(self.cube))
+                self.assertFalse(dialog._cube_reusable(self.cube, "abc"))
 
-    def test_potential_is_reused_only_for_the_same_points(self):
+    def test_potential_is_reused_only_for_the_same_density_and_points(self):
         dialog = self._dialog()
         path = os.path.join(self.tmp, "job_potential.npz")
         points, values = np.arange(6.0).reshape(2, 3), np.array([0.1, 0.2])
-        dialog._save_potential(path, points, values)
-        np.testing.assert_array_equal(dialog._saved_potential(path, points), values)
-        self.assertIsNone(dialog._saved_potential(path, points + 1e-6))
-        self._write(path, "damaged", 0)
-        self.assertIsNone(dialog._saved_potential(path, points))
+        self.assertIsNone(dialog._saved_potential(path, points, "abc"))
+        dialog._save_potential(path, points, values, "abc")
+        np.testing.assert_array_equal(
+            dialog._saved_potential(path, points, "abc"), values
+        )
+        self.assertIsNone(dialog._saved_potential(path, points, "abd"))
+        self.assertIsNone(dialog._saved_potential(path, points + 1e-6, "abc"))
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("damaged")
+        self.assertIsNone(dialog._saved_potential(path, points, "abc"))
+
+    def test_digest_follows_everything_the_density_depends_on(self):
+        density = gui_harness.load_isolated("density")
+        engine = _engine()
+        base = (engine, np.ones((1, 1)), [2.0], ["H"], [[0.0, 0.0, 0.0]])
+        first = density.fingerprint(*base)
+        self.assertEqual(first, density.fingerprint(*base))
+        for k, other in (
+            (0, _engine(0.9)),
+            (1, np.full((1, 1), 0.5)),
+            (2, [1.0]),
+            (3, ["He"]),
+            (4, [[0.0, 0.0, 0.1]]),
+        ):
+            with self.subTest(argument=k):
+                changed = [*base[:k], other, *base[k + 1 :]]
+                self.assertNotEqual(first, density.fingerprint(*changed))
+
+    def test_potential_file_leaves_the_folder_name_alone(self):
+        folder = os.path.join(self.tmp, "electron_density_runs")
+        os.makedirs(folder)
+        dialog = self._dialog()
+        self._select(dialog, A.POTENTIAL)
+        dialog._run = lambda worker, _text, done: done()
+        surface = MagicMock(points=np.zeros((1, 3)))
+        with (
+            patch.object(A, "density_surface", return_value=surface),
+            patch.object(A, "PotentialWorker") as worker,
+        ):
+            worker.return_value.values = np.array([0.1])
+            path = os.path.join(folder, "job_electron_density.cube")
+            dialog._map_potential(path, (1, 2, 3), "abc")
+        self.assertEqual(os.listdir(folder), ["job_potential.npz"])
+
+
+class TestRunning(_Case):
+    def _finish(self, dialog, done, before=None):
+        """Run _run() and deliver a success to it, after *before*()."""
+        slots = []
+        worker = MagicMock()
+        with (
+            patch.object(
+                A, "connect_queued", lambda _signal, slot, *a, **k: slots.append(slot)
+            ),
+            patch.object(A, "QProgressDialog"),
+        ):
+            dialog._run(worker, "text", done)
+            if before is not None:
+                before()
+            slots[-1](True, "")
+
+    def test_success_goes_on(self):
+        done = MagicMock()
+        self._finish(self._dialog(), done)
+        done.assert_called_once()
+
+    def test_cancel_at_the_very_end_still_counts(self):
+        dialog, done = self._dialog(), MagicMock()
+        self._finish(dialog, done, dialog._cancel)
+        done.assert_not_called()
+        self.assertIsNone(dialog.progress_dialog)
+
+    def test_isovalue_without_a_surface_is_reported_once(self):
+        dialog = self._dialog()
+        self._select(dialog, A.POTENTIAL)
+        dialog.results[A.POTENTIAL] = {
+            "path": "a.cube",
+            "iso": 0.002,
+            "source": (1, 2, 3),
+            "digest": "abc",
+        }
+        dialog.spin_iso.setValue(9.9)
+        with (
+            patch.object(A, "density_surface", return_value=None),
+            patch.object(A.QMessageBox, "warning") as warning,
+        ):
+            dialog._isovalue_entered()
+            dialog._isovalue_entered()
+        warning.assert_called_once()
 
 
 class TestRefusals(_Case):
@@ -206,6 +297,11 @@ class TestRefusals(_Case):
         text = self._message(A.POTENTIAL, nuclear_charges=[])
         self.assertIn("do not add up", text)
 
+    def test_orbitals_of_an_earlier_geometry_are_refused(self):
+        for kind in (A.ELECTRON, A.POTENTIAL):
+            text = self._message(kind, mo_geometry_outdated=True)
+            self.assertIn("earlier geometry", text)
+
     def test_missing_orbitals_are_refused(self):
         text = self._message(A.ELECTRON, orbital_energies=[{"occ": 2.0}] * 3)
         self.assertIn("every occupied orbital", text)
@@ -215,17 +311,7 @@ class TestPotential(unittest.TestCase):
     """One normalized s Gaussian has a closed form: erf(sqrt(2a) r) / r."""
 
     def setUp(self):
-        self.engine = gui_harness.load_isolated("mo_engine").BasisSetEngine(
-            [
-                {
-                    "type": 0,
-                    "center": np.zeros(3),
-                    "exps": np.array([0.8]),
-                    "coeffs": np.array([1.0]),
-                    "cartesian": False,
-                }
-            ]
-        )
+        self.engine = _engine()
 
     def _potential(self):
         return E.ElectrostaticPotential(

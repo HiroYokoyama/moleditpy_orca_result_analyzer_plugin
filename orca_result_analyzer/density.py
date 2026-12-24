@@ -4,6 +4,8 @@ mo_engine.py is kept identical to the other analyzers' copy, so the density is
 an engine of its own here: CalcWorker evaluates it as it would an orbital.
 """
 
+import hashlib
+
 import numpy as np
 
 
@@ -44,6 +46,18 @@ def occupied_orbitals(mo_coeffs, orbital_energies, spin_density=False):
             "and this output does not list them all."
         )
     return rows, weights
+
+
+def fingerprint(engine, matrix, weights, atoms, coords):
+    """Short digest of all that a density or potential depends on, for its files."""
+    digest = hashlib.sha256(repr(list(atoms)).encode())
+    arrays = [coords, matrix, weights]
+    for shell in engine.shells:
+        arrays += [shell["center"], shell["exps"]]
+        arrays += [c["coeffs"] for f in shell["basis_data"] for c in f]
+    for array in arrays:
+        digest.update(np.ascontiguousarray(array, dtype=float).tobytes())
+    return digest.hexdigest()[:16]
 
 
 class DensityEngine:

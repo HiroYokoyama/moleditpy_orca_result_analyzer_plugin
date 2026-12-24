@@ -33,6 +33,7 @@ class _ElectronicParsingMixin:
 
     def parse_mo_coeffs(self) -> None:
         """Extract per-orbital coefficients, energy, occupancy and spin into self.data."""
+        self._mo_start = None
         self.data[
             "mo_coeffs"
         ] = {}  # mo_idx -> { 'coeffs': list, 'energy': float, 'occ': float, 'spin': 'alpha'/'beta' }
@@ -83,6 +84,7 @@ class _ElectronicParsingMixin:
             filtered_indices.append((idx, spin))
         filtered_indices.sort()
 
+        self._mo_start = filtered_indices[0][0]
         for start_idx, spin in filtered_indices:
             curr = start_idx + 2
 

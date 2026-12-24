@@ -66,6 +66,7 @@ class OrcaParser(
             "version": None,
             "scan_steps": [],
             "all_steps": [],
+            "mo_geometry_outdated": False,  # orbitals of an earlier cycle
             "nuclear_charges": [],  # per atom, reduced by an ECP
             "rotational_constants": None,  # {"cm", "mhz"}
             "quadrupole": None,
@@ -120,6 +121,7 @@ class OrcaParser(
         ("parse_orca_signs", "Converting orbital sign conventions"),
         ("parse_scf_trace", "Reading SCF convergence"),
         ("parse_scan_results_table", "Reading scan results"),
+        ("parse_orbital_geometry", "Checking the geometry of the orbitals"),
         ("parse_nuclear_charges", "Reading nuclear charges"),
         ("parse_electric_properties", "Reading electric properties"),
         ("parse_epr", "Reading EPR parameters"),

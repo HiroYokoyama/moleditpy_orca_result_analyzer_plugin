@@ -126,6 +126,39 @@ class TestEpr(unittest.TestCase):
                 )
                 self.assertAlmostEqual(iron["rho0"], 11190.7876, 1)
 
+    def test_g_matrices_of_one_job_can_be_told_apart(self):
+        for version, data in _both("cas"):
+            with self.subTest(orca=version):
+                self.assertEqual(
+                    [g["method"] for g in data["g_matrices"]],
+                    ["CASSCF, SOC", "CASSCF, SOC + SSC"],
+                )
+
+    def test_a_repeated_soc_spectrum_replaces_the_first_one(self):
+        """As for CASSCF, then NEVPT2 energies: no state may mix the two."""
+        with open(os.path.join(FOLDER, "cas_orca7.out"), encoding="utf-8") as fh:
+            text = fh.read()
+        lines = text.split("\n")
+        start = next(i for i, l in enumerate(lines) if "SOC CORRECTED ABSORPTION" in l)
+        end = start + 6
+        while lines[end].strip():
+            end += 1
+        row = next(i for i in range(start, end) if "->" in lines[i])
+        parts = lines[row].split()
+        values = [p for p in parts if re.fullmatch(r"\d+\.\d+", p)]
+        changed = lines[row]
+        for old, new in zip(
+            values[:4], ("9.000000", "72589.9", "137.8", "0.123456789")
+        ):
+            changed = changed.replace(old, new, 1)
+        again = lines[start - 1 : row] + [changed, "", ""]
+        parser = load_standalone_parser("soc_twice").OrcaParser()
+        parser.load_from_memory("\n".join(lines[: end + 1] + again + lines[end:]), "x")
+        states = parser.data["soc_states"]
+        found = [s for s in states if s["osc_len"] == 0.123456789]
+        self.assertEqual(len(found), 1)
+        self.assertEqual((found[0]["energy_ev"], found[0]["energy_nm"]), (9.0, 137.8))
+
     def test_every_initial_state_of_a_degenerate_ground_state_is_kept(self):
         for version, data in _both("cas"):
             with self.subTest(orca=version):
@@ -209,6 +242,24 @@ class TestSpectra(unittest.TestCase):
         self.assertEqual((first["triplet"], first["singlet"]), (1, 0))
         self.assertAlmostEqual(first["norm"], 58.97)
 
+    def test_rate_constants(self):
+        for name, value in (
+            ("phosp_orca6", "8.195425e-01 s-1"),
+            ("phosp_orca7", "9.974107e-01 s-1"),
+            ("fluor_orca6", "1.834915e+05 s-1"),
+            ("fluor_orca7", "1.834913e+05 s-1"),
+        ):
+            with self.subTest(output=name):
+                rows = dict(map(tuple, _data(name)["esd"]["rows"]))
+                self.assertIn(value, rows.values())
+
+    def test_date_of_the_spectrum_file_is_shown(self):
+        curves = gui_harness.load_isolated("curve_analysis")
+        path = _data("phosp_orca7")["esd"]["path"]
+        self.assertRegex(
+            curves._file_label(path), r"^phosp\.spectrum, written \d{4}-\d\d-\d\d"
+        )
+
     def test_missing_spectrum_file_is_named(self):
         esd = _data("fluor_orca7")["esd"]
         self.assertEqual((esd["file"], esd["spectrum"]), ("fluor.spectrum", None))
@@ -221,6 +272,9 @@ class TestConformers(unittest.TestCase):
         self.assertAlmostEqual(found["rows"][1]["percent"], 14.7)
         self.assertEqual(len(found["structures"]), len(found["rows"]))
         self.assertAlmostEqual(found["structures"][0]["energy"], -15.4521546935)
+        rows = _data("goat_orca6")["conformers"]["rows"]
+        self.assertAlmostEqual(rows[1]["energy_kcal"], 0.681)
+        self.assertAlmostEqual(rows[1]["percent"], 14.85)
 
     def test_ensemble_of_another_run_is_not_used(self):
         # The file beside both outputs belongs to the ORCA 7 one.
@@ -230,6 +284,17 @@ class TestConformers(unittest.TestCase):
 class TestDensity(unittest.TestCase):
     def setUp(self):
         self.density = gui_harness.load_isolated("density")
+
+    def test_orbitals_of_an_earlier_cycle_are_noticed(self):
+        path = os.path.join(FOLDER, "..", "o2-opt_orb.out")
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            lines = fh.read().split("\n")
+        for count, outdated in ((2600, True), (len(lines), False)):
+            with self.subTest(lines=count):
+                parser = load_standalone_parser("cut").OrcaParser()
+                parser.load_from_memory("\n".join(lines[:count]), "o2.out")
+                self.assertTrue(parser.data["mo_coeffs"])
+                self.assertIs(parser.data["mo_geometry_outdated"], outdated)
 
     def test_partial_orbital_list_is_refused(self):
         data = _data("dens_orca7")
@@ -292,6 +357,19 @@ class TestDensityOfStates(unittest.TestCase):
         self.assertAlmostEqual(float(dos.sum() * (grid[1] - grid[0])), 3.0, 6)
         half = self.curves.density_of_states([0.0], [0.0, 0.25], 0.5)
         self.assertAlmostEqual(half[1] / half[0], 0.5)
+
+    def test_occupied_part_counts_electrons(self):
+        """A singly occupied ROHF level holds one electron, not two."""
+        dialog = self.curves.DosDialog.__new__(self.curves.DosDialog)
+        dialog.levels = {"restricted": [(-9.0, 2.0), (-5.0, 1.0), (3.0, 0.0)]}
+        dialog.homo = -5.0
+        for name, value in (("spin_min", -20), ("spin_max", 15), ("spin_fwhm", 0.5)):
+            setattr(dialog, name, MagicMock(value=MagicMock(return_value=value)))
+        dialog.chk_shift = MagicMock(isChecked=MagicMock(return_value=False))
+        _headers, (grid, total, occupied) = dialog.curves()
+        step = grid[1] - grid[0]
+        self.assertAlmostEqual(float(total.sum() * step), 6.0, 6)
+        self.assertAlmostEqual(float(occupied.sum() * step), 3.0, 6)
 
     def test_levels_by_spin(self):
         levels = self.curves.orbital_levels(_data("dens_orca7")["orbital_energies"])

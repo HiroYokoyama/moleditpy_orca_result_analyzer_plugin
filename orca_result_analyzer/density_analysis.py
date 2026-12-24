@@ -26,7 +26,12 @@ from PySide6.QtWidgets import (
 )
 
 from ._qt_callbacks import connect_queued
-from .density import DensityEngine, IncompleteOrbitalsError, occupied_orbitals
+from .density import (
+    DensityEngine,
+    IncompleteOrbitalsError,
+    fingerprint,
+    occupied_orbitals,
+)
 from .mo_analysis import _RUNNING_WORKERS, MODialog, canonical_mo_coeffs
 from .mo_engine import (
     CANCELLED,
@@ -36,7 +41,6 @@ from .mo_engine import (
 )
 from .result_tables import HARTREE_TO_KCAL
 from .settings import load_section, save_section
-from .utils import cube_is_current
 
 try:
     from .esp_view import (
@@ -106,6 +110,8 @@ class DensityDialog(QDialog):
         self.worker = None
         self.progress_dialog = None
         self._is_closing = False
+        self._cancelled = False
+        self._refused_iso = None
         self._loading = False
         self._build()
         self._load_controls()
@@ -149,8 +155,10 @@ class DensityDialog(QDialog):
 
         colors = QHBoxLayout()
         self.btn_color_p = QPushButton("Positive")
+        self.btn_color_p.setAutoDefault(False)
         self.btn_color_p.clicked.connect(lambda: self._pick_color("color_p"))
         self.btn_color_n = QPushButton("Negative")
+        self.btn_color_n.setAutoDefault(False)
         self.btn_color_n.clicked.connect(lambda: self._pick_color("color_n"))
         colors.addWidget(self.btn_color_p)
         colors.addWidget(self.btn_color_n)
@@ -166,6 +174,7 @@ class DensityDialog(QDialog):
         self.spin_vmin = self._spin(-1000.0, 1000.0, 4, 0.005)
         self.spin_vmax = self._spin(-1000.0, 1000.0, 4, 0.005)
         self.btn_fit = QPushButton("Fit to Surface")
+        self.btn_fit.setAutoDefault(False)
         self.btn_fit.clicked.connect(self.fit_range)
         self.lbl_limits = QLabel("Min / max (a.u.):")
         for widget in (self.spin_vmin, self.spin_vmax, self.btn_fit):
@@ -191,9 +200,11 @@ class DensityDialog(QDialog):
         layout.addStretch()
         buttons = QHBoxLayout()
         self.btn_calculate = QPushButton("Calculate && Show")
-        self.btn_calculate.setDefault(True)
+        # Enter in a number field must not start a calculation as well.
+        self.btn_calculate.setAutoDefault(False)
         self.btn_calculate.clicked.connect(self.calculate)
         close = QPushButton("Close")
+        close.setAutoDefault(False)
         close.clicked.connect(self.close)
         buttons.addWidget(self.btn_calculate)
         buttons.addStretch()
@@ -329,6 +340,14 @@ class DensityDialog(QDialog):
                 "not add up to the charge of the molecule.",
             )
             return
+        if self._data.get("mo_geometry_outdated"):
+            QMessageBox.warning(
+                self,
+                title,
+                "The orbitals in this output belong to an earlier geometry than the "
+                "last one, as in an unfinished optimization.",
+            )
+            return
         try:
             rows, weights = occupied_orbitals(
                 self._data.get("mo_coeffs"),
@@ -352,9 +371,13 @@ class DensityDialog(QDialog):
         self._store_controls()
         matrix = np.column_stack([canonical_mo_coeffs(engine, row) for row in rows])
         path = self._cube_file(SPIN if kind == SPIN else ELECTRON)
+        digest = fingerprint(
+            engine, matrix, weights, self._data["atoms"], self._data["coords"]
+        )
+        self._refused_iso = None
         worker = CalcWorker(
             DensityEngine(engine, matrix, weights),
-            title,
+            f"{'Spin' if kind == SPIN else 'Electron'} density [{digest}]",
             self.spin_pts.value(),
             self.spin_margin.value(),
             self._data["atoms"],
@@ -365,24 +388,26 @@ class DensityDialog(QDialog):
 
         def done():
             if kind == POTENTIAL:
-                self._map_potential(path, (engine, matrix, weights))
+                self._map_potential(path, (engine, matrix, weights), digest)
             else:
                 self.results[kind] = path
                 self.redraw()
 
-        if self._cube_reusable(path):
+        if self._cube_reusable(path, digest):
             done()
         else:
             self._run(worker, "Calculating the density...", done)
 
-    def _current(self, path):
-        """Whether *path* was written after the output it belongs to."""
-        source = getattr(self.parent_dlg.parser, "filename", None)
-        return bool(source) and cube_is_current(path, source)
-
-    def _cube_reusable(self, path):
+    def _cube_reusable(self, path, digest):
         """Whether *path* already holds this density on the grid asked for."""
-        if not self._current(path):
+        if not os.path.exists(path):
+            return False
+        try:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                if f"[{digest}]" not in fh.readline():
+                    return False
+        except OSError as e:
+            logging.warning("Density: could not read %s: %s", path, e)
             return False
         made = read_generation_settings(path)
         return (
@@ -392,23 +417,31 @@ class DensityDialog(QDialog):
             and abs(made["margin"] - self.spin_margin.value()) < 1e-3
         )
 
-    def _saved_potential(self, path, points):
-        """Values saved for exactly these surface points, or None."""
-        if not self._current(path):
+    def _saved_potential(self, path, points, digest):
+        """Values saved for this density at exactly these points, or None."""
+        if not os.path.exists(path):
             return None
         try:
             with np.load(path, allow_pickle=False) as saved:
-                if str(saved["version"]) == PLUGIN_VERSION and np.array_equal(
-                    saved["points"], points
+                if (
+                    str(saved["version"]) == PLUGIN_VERSION
+                    and str(saved["digest"]) == digest
+                    and np.array_equal(saved["points"], points)
                 ):
                     return saved["values"]
         except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile) as e:
             logging.warning("Density: could not read %s: %s", path, e)
         return None
 
-    def _save_potential(self, path, points, values):
+    def _save_potential(self, path, points, values, digest):
         try:
-            np.savez(path, version=PLUGIN_VERSION, points=points, values=values)
+            np.savez(
+                path,
+                version=PLUGIN_VERSION,
+                digest=digest,
+                points=points,
+                values=values,
+            )
         except OSError as e:
             logging.warning("Density: could not save %s: %s", path, e)
 
@@ -423,18 +456,22 @@ class DensityDialog(QDialog):
             logging.warning("Density: could not create the cube folder: %s", e)
         return path
 
-    def _map_potential(self, path, source):
+    def _map_potential(self, path, source, digest):
         """Compute the potential on the isosurface of the density cube *path*."""
         isovalue = self.spin_iso.value()
         surface = density_surface(self.parent_dlg.mw, path, isovalue)
         if surface is None:
+            # Leaving the field for the message reports the same value again.
+            self._refused_iso = isovalue
             QMessageBox.warning(
                 self,
                 dict(KINDS)[POTENTIAL],
                 f"The electron density has no surface at the isovalue {isovalue:g}.",
             )
             return
-        store = f"{os.path.splitext(path)[0].replace(ELECTRON, POTENTIAL)}.npz"
+        folder, name = os.path.split(path)
+        name = os.path.splitext(name)[0].replace(ELECTRON, POTENTIAL)
+        store = os.path.join(folder, f"{name}.npz")
 
         def show(values):
             first = POTENTIAL not in self.results
@@ -444,13 +481,14 @@ class DensityDialog(QDialog):
                 "surface": surface,
                 "values": values,
                 "source": source,
+                "digest": digest,
             }
             if first:  # a range set by hand stays for the next isovalue
                 self.fit_range()
             else:
                 self.redraw()
 
-        saved = self._saved_potential(store, surface.points)
+        saved = self._saved_potential(store, surface.points, digest)
         if saved is not None:
             show(saved)
             return
@@ -459,7 +497,7 @@ class DensityDialog(QDialog):
         )
 
         def done():
-            self._save_potential(store, surface.points, worker.values)
+            self._save_potential(store, surface.points, worker.values, digest)
             show(worker.values)
 
         self._run(worker, "Calculating the electrostatic potential...", done)
@@ -469,12 +507,13 @@ class DensityDialog(QDialog):
         result = self.results.get(POTENTIAL)
         if self.kind != POTENTIAL or result is None or self._busy():
             return
-        if self.spin_iso.value() != result["iso"]:
-            self._map_potential(result["path"], result["source"])
+        if self.spin_iso.value() not in (result["iso"], self._refused_iso):
+            self._map_potential(result["path"], result["source"], result["digest"])
 
     def _run(self, worker, text, done):
         """Run *worker* behind a progress dialog, then call *done*."""
         self.worker = worker
+        self._cancelled = False
         _RUNNING_WORKERS.add(worker)
         connect_queued(
             worker.finished,
@@ -495,7 +534,7 @@ class DensityDialog(QDialog):
             if self._is_closing or self.worker is not worker:
                 return
             self.worker = None
-            if success:
+            if success and not self._cancelled:
                 done()
             if self.worker is None:
                 self._close_progress()
@@ -512,6 +551,7 @@ class DensityDialog(QDialog):
         worker.start()
 
     def _cancel(self):
+        self._cancelled = True
         if self.worker is not None:
             self.worker.cancel()
 
@@ -589,6 +629,11 @@ class DensityDialog(QDialog):
         plotter.remove_actor(f"{_PREFIX}_n")
         clear_potential(plotter)
         plotter.render()
+
+    def reject(self):
+        """Route Esc through close() so closeEvent cleanup always runs."""
+        # Esc must run closeEvent cleanup (QDialog.reject only hides)
+        self.close()
 
     def closeEvent(self, event):
         """Stop the calculation, keep the settings and clear the 3D view."""

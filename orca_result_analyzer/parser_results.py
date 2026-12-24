@@ -99,6 +99,32 @@ class _ResultTablesParsingMixin:
 
     # -- electric properties and rotation ---------------------------------
 
+    def parse_orbital_geometry(self):
+        """Whether the listed orbitals belong to an earlier geometry than the last.
+
+        An unfinished optimization has printed them for an earlier cycle only.
+        """
+        self.data["mo_geometry_outdated"] = False
+        first = getattr(self, "_mo_start", None)
+        starts = self._headings("CARTESIAN COORDINATES (ANGSTROEM)")
+        before = [s for s in starts if first is not None and s < first]
+        if not before or before[-1] == starts[-1]:
+            return
+
+        def read(start):
+            rows = []
+            for line in self.lines[start + 2 :]:
+                values = _floats(line)
+                if len(values) < 3:
+                    break
+                rows.append(values[-3:])
+            return rows
+
+        old, new = read(before[-1]), read(starts[-1])
+        self.data["mo_geometry_outdated"] = len(old) != len(new) or any(
+            abs(a - b) > 1e-4 for p, q in zip(old, new) for a, b in zip(p, q)
+        )
+
     def parse_nuclear_charges(self):
         """Nuclear charges as used, reduced where an ECP replaces the core."""
         self.data["nuclear_charges"] = []
@@ -218,9 +244,13 @@ class _ResultTablesParsingMixin:
         self.data["epr_nuclei"] = []
         self.data["exchange_coupling"] = None
 
-        level = ""
+        level = coupling = ""
         for i, line in enumerate(self.lines):
-            if not any(t in line for t in ("QDPT WITH", "G-MATRIX", "ZERO-FIELD")):
+            if not any(t in line for t in ("QDPT", "G-MATRIX", "ZERO-FIELD")):
+                continue
+            m = re.match(r"^\s*Doing QDPT with (?:ONLY )?(SOC.*?)!", line)
+            if m:
+                coupling = m.group(1).replace(" AND ", " + ")
                 continue
             m = re.match(r"^\s*QDPT WITH (\S+) DIAGONAL ENERGIES", line)
             if m:
@@ -229,6 +259,8 @@ class _ResultTablesParsingMixin:
                 entry = self._read_g_matrix(i)
                 if entry:
                     entry["method"] = level or entry["method"]
+                    if level and coupling:
+                        entry["method"] = f"{level}, {coupling}"
                     self.data["g_matrices"].append(entry)
             elif re.match(r"^\s*ZERO-FIELD[- ]SPLITTING\s*$", line):
                 entry = self._read_zfs(i)
@@ -365,13 +397,16 @@ class _ResultTablesParsingMixin:
                 elif self.data["socme"]:
                     break
 
-        states = {}
+        states, seen = {}, set()
         for i in self._headings(
             "SOC CORRECTED", r"^\s*SOC CORRECTED (ABSORPTION|CD) SPECTRUM"
         ):
             title = self.lines[i]
             kind = "rot" if " CD " in title else "osc"
             key = f"{kind}_{'vel' if 'VELOCITY' in title else 'len'}"
+            if key in seen:  # printed again, with other energies: the last set counts
+                states, seen = {}, set()
+            seen.add(key)
             self._read_soc_spectrum(i, key, states)
         self.data["soc_states"] = [states[k] for k in sorted(states)]
 
@@ -770,5 +805,6 @@ class _ResultTablesParsingMixin:
             "kind": kind,
             "rows": rows,
             "file": name,
+            "path": path,
             "spectrum": read_esd_spectrum(path) if path else None,
         }
