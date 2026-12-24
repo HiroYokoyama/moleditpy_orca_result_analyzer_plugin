@@ -102,7 +102,8 @@
    "text": 3696226408
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "bs_tddft_orca7.out": {
   "atom_ghost": {
@@ -207,7 +208,8 @@
    "text": 1650438417
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "calchess_freq_orca6.out": {
   "all_gradients": {
@@ -330,7 +332,8 @@
    "sum": -6.938061,
    "text": 3674896307
   },
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "calchess_freq_orca7.out": {
   "all_gradients": {
@@ -453,7 +456,8 @@
    "sum": -6.938062,
    "text": 3674896307
   },
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "casscf_nevpt2_orca6.out": {
   "atom_ghost": {
@@ -540,7 +544,8 @@
    "text": 4136743303
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": false
  },
  "casscf_orca6.out": {
   "atom_ghost": {
@@ -627,7 +632,8 @@
    "text": 799585794
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": false
  },
  "casscf_orca7.out": {
   "atom_ghost": {
@@ -714,7 +720,8 @@
    "text": 799585794
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": false
  },
  "casscf_qdnevpt2_orca6.out": {
   "atom_ghost": {
@@ -801,7 +808,8 @@
    "text": 1939500259
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": false
  },
  "casscf_soc_orca6.out": {
   "atom_ghost": {
@@ -894,7 +902,8 @@
    "text": 1939500259
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": false
  },
  "casscf_soc_orca7.out": {
   "atom_ghost": {
@@ -987,7 +996,8 @@
    "text": 1939500259
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": false
  },
  "dhopt_orca6.out": {
   "atom_ghost": {
@@ -1086,7 +1096,8 @@
    "text": 3886594613
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "dhopt_orca7.out": {
   "atom_ghost": {
@@ -1185,7 +1196,8 @@
    "text": 3886594613
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "dlpno_orca6.out": {
   "atom_ghost": {
@@ -1278,7 +1290,8 @@
    "text": 708706881
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "dlpno_orca7.out": {
   "atom_ghost": {
@@ -1371,7 +1384,8 @@
    "text": 708706881
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "ecp_opt_orca6.out": {
   "all_gradients": {
@@ -1494,7 +1508,8 @@
    "sum": -894.964899,
    "text": 3674896307
   },
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "ecp_opt_orca7.out": {
   "all_gradients": {
@@ -1617,7 +1632,8 @@
    "sum": -894.964899,
    "text": 3674896307
   },
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "eom_orca6.out": {
   "atom_ghost": {
@@ -1716,7 +1732,8 @@
    "text": 4282417874
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "eom_orca7.out": {
   "atom_ghost": {
@@ -1815,7 +1832,8 @@
    "text": 3082606167
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "freq_smd_orca6.out": {
   "all_gradients": {
@@ -1944,7 +1962,8 @@
    "sum": -4.834978,
    "text": 3674896307
   },
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "freq_smd_orca7.out": {
   "all_gradients": {
@@ -2073,7 +2092,8 @@
    "sum": -4.834978,
    "text": 3674896307
   },
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "ghost_nmr_orca6.out": {
   "atom_ghost": {
@@ -2172,7 +2192,8 @@
    "text": 2135995385
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "ghost_nmr_orca7.out": {
   "atom_ghost": {
@@ -2271,7 +2292,8 @@
    "text": 2135995385
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "mp2opt_orca6.out": {
   "atom_ghost": {
@@ -2388,7 +2410,8 @@
    "sum": -6.297029,
    "text": 3674896307
   },
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "mp2opt_orca7.out": {
   "atom_ghost": {
@@ -2505,7 +2528,8 @@
    "sum": -6.297029,
    "text": 3674896307
   },
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "multijob_orca6.out": {
   "atom_ghost": {
@@ -2610,7 +2634,8 @@
    "text": 3954006329
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "multijob_orca7.out": {
   "atom_ghost": {
@@ -2715,7 +2740,8 @@
    "text": 3954006329
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "nbo_multi_orca6.out": {
   "all_gradients": {
@@ -2844,7 +2870,8 @@
    "text": 238249109
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "nbo_multi_orca7.out": {
   "all_gradients": {
@@ -2973,7 +3000,8 @@
    "text": 238249109
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "nbo_open_opt_orca6.out": {
   "all_gradients": {
@@ -3132,7 +3160,8 @@
    "text": 3954006329
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "nbo_open_orca6.out": {
   "atom_ghost": {
@@ -3273,7 +3302,8 @@
    "text": 3954006329
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "nbo_open_orca7.out": {
   "atom_ghost": {
@@ -3414,7 +3444,8 @@
    "text": 3954006329
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "nto_orca6.out": {
   "atom_ghost": {
@@ -3513,7 +3544,8 @@
    "text": 71216109
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "nto_orca7.out": {
   "atom_ghost": {
@@ -3612,7 +3644,8 @@
    "text": 2217796493
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "o2_nevpt2_orca6.out": {
   "atom_ghost": {
@@ -3699,7 +3732,8 @@
    "text": 750781074
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": false
  },
  "optscf_orca6.out": {
   "atom_ghost": {
@@ -3749,7 +3783,8 @@
    "text": 3030992427
   },
   "termination_status": "ERROR",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": false
  },
  "optscf_orca7.out": {
   "atom_ghost": {
@@ -3799,7 +3834,8 @@
    "text": 3030992427
   },
   "termination_status": "ERROR",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": false
  },
  "scan2d_orca6.out": {
   "all_gradients": {
@@ -3906,7 +3942,8 @@
    "text": 2782418376
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "scan2d_orca7.out": {
   "all_gradients": {
@@ -4013,7 +4050,8 @@
    "text": 2782418376
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "scan3d_orca6.out": {
   "all_gradients": {
@@ -4120,7 +4158,8 @@
    "text": 3853500313
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "scan_then_opt_orca6.out": {
   "all_gradients": {
@@ -4226,7 +4265,8 @@
    "text": 3214232109
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "scan_then_opt_orca7.out": {
   "all_gradients": {
@@ -4332,7 +4372,8 @@
    "text": 3214232109
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "scfmax5_orca6.out": {
   "atom_ghost": {
@@ -4376,7 +4417,8 @@
    "text": 1324983086
   },
   "termination_status": "ERROR",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": false
  },
  "scfmax5_orca7.out": {
   "atom_ghost": {
@@ -4420,7 +4462,8 @@
    "text": 1324983086
   },
   "termination_status": "ERROR",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": false
  },
  "scfmax6_orca6.out": {
   "atom_ghost": {
@@ -4464,7 +4507,8 @@
    "text": 3375947692
   },
   "termination_status": "ERROR",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": false
  },
  "scfmax6_orca7.out": {
   "atom_ghost": {
@@ -4508,7 +4552,8 @@
    "text": 3375947692
   },
   "termination_status": "ERROR",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": false
  },
  "scfmax7_orca6.out": {
   "atom_ghost": {
@@ -4552,7 +4597,8 @@
    "text": 615900926
   },
   "termination_status": "ERROR",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": false
  },
  "scfmax7_orca7.out": {
   "atom_ghost": {
@@ -4596,7 +4642,8 @@
    "text": 615900926
   },
   "termination_status": "ERROR",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": false
  },
  "scfmax8_orca6.out": {
   "atom_ghost": {
@@ -4640,7 +4687,8 @@
    "text": 2135995385
   },
   "termination_status": "ERROR",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": false
  },
  "scfmax8_orca7.out": {
   "atom_ghost": {
@@ -4684,7 +4732,8 @@
    "text": 2135995385
   },
   "termination_status": "ERROR",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": false
  },
  "sf_opt_orca6.out": {
   "all_gradients": {
@@ -4801,7 +4850,8 @@
    "text": 47059178
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "sf_quartet_orca6.out": {
   "atom_ghost": {
@@ -4900,7 +4950,8 @@
    "text": 741044239
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "sf_tddft_orca6.out": {
   "atom_ghost": {
@@ -4999,7 +5050,8 @@
    "text": 740507121
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "sf_tddft_orca7.out": {
   "atom_ghost": {
@@ -5098,7 +5150,8 @@
    "text": 601540727
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "simul_scan_orca6.out": {
   "all_gradients": {
@@ -5205,7 +5258,8 @@
    "text": 2994855775
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "soc_orca6.out": {
   "atom_ghost": {
@@ -5310,7 +5364,8 @@
    "text": 3835066387
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "soc_orca7.out": {
   "atom_ghost": {
@@ -5415,7 +5470,8 @@
    "text": 577954133
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "steom_orca6.out": {
   "atom_ghost": {
@@ -5514,7 +5570,8 @@
    "text": 1286057394
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "steom_orca7.out": {
   "atom_ghost": {
@@ -5613,7 +5670,8 @@
    "text": 104534957
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "ts_freq_orca6.out": {
   "all_gradients": {
@@ -5736,7 +5794,8 @@
    "sum": -1195.413754,
    "text": 3674896307
   },
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "ts_freq_orca7.out": {
   "all_gradients": {
@@ -5859,7 +5918,8 @@
    "sum": -1195.433755,
    "text": 3674896307
   },
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "ts_hcn_orca6.out": {
   "all_gradients": {
@@ -5973,7 +6033,8 @@
    "sum": -1195.343759,
    "text": 3674896307
   },
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "ts_hcn_orca7.out": {
   "all_gradients": {
@@ -6087,7 +6148,8 @@
    "sum": -1195.373759,
    "text": 3674896307
   },
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "uco_orca6.out": {
   "atom_ghost": {
@@ -6180,7 +6242,8 @@
    "text": 3954006329
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "uco_orca7.out": {
   "atom_ghost": {
@@ -6273,7 +6336,8 @@
    "text": 3954006329
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "uno_orca6.out": {
   "atom_ghost": {
@@ -6378,7 +6442,8 @@
    "text": 3954006329
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "uno_orca7.out": {
   "atom_ghost": {
@@ -6483,7 +6548,8 @@
    "text": 3954006329
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "utddft_orca6.out": {
   "atom_ghost": {
@@ -6582,7 +6648,8 @@
    "text": 3822911463
   },
   "termination_status": "Terminated normally",
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": true
  },
  "utddft_orca7.out": {
   "atom_ghost": {
@@ -6681,7 +6748,8 @@
    "text": 3159386057
   },
   "termination_status": "Terminated normally",
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": true
  },
  "xtb_orca6.out": {
   "all_gradients": {
@@ -6774,7 +6842,8 @@
    "sum": 269.682257,
    "text": 3674896307
   },
-  "version": "6.1.1"
+  "version": "6.1.1",
+  "virtual_orbitals_cut": false
  },
  "xtb_orca7.out": {
   "all_gradients": {
@@ -6867,6 +6936,7 @@
    "sum": 269.679553,
    "text": 3674896307
   },
-  "version": "7.0.0"
+  "version": "7.0.0",
+  "virtual_orbitals_cut": false
  }
 }
