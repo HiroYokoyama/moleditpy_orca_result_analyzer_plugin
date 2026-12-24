@@ -99,6 +99,8 @@ class TestDensityAgainstOrcaCubes(unittest.TestCase):
         matrix = np.column_stack(
             [self.mo.canonical_mo_coeffs(engine, row) for row in rows]
         )
+        norms = self.density.orbital_norms(engine, matrix)
+        self.assertLess(np.abs(norms - 1.0).max(), 1e-4)
         density = self.density.DensityEngine(engine, matrix, weights)
         points, expected, volume = _cube(_read(f"{label}.{kind}.cube"))
         found = np.concatenate(
