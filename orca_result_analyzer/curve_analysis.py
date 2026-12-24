@@ -22,12 +22,10 @@ from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
 
 from .bond_analysis import _make_table
 from .energy_diag import HARTREE_TO_EV
+from .parser_results import EV_NM
 from .result_tables import write_csv
 from .spectrum_widget import MplCanvas
 from .utils import get_default_export_path, notify
-
-#: hc in eV·nm.
-EV_NM = 1239.84193
 
 
 def density_of_states(energies, grid, fwhm, weights=None):
@@ -115,16 +113,25 @@ class _CurveDialog(QDialog):
             "CSV Files (*.csv)",
         )
         headers, columns = self.curves()
-        rows = [[f"{v:.8g}" for v in row] for row in zip(*columns)]
+        rows = [
+            ["" if np.isnan(v) else f"{v:.8g}" for v in row] for row in zip(*columns)
+        ]
         if path and write_csv(self, path, headers, rows):
             notify(self, f"Data saved to: {os.path.basename(path)}", 5000)
 
 
 class DosDialog(_CurveDialog):
-    """Total density of states of the last orbital list, spin channels mirrored."""
+    """Total density of states of the last orbital list, spin channels mirrored.
 
-    def __init__(self, parent, orbitals, source=None):
+    *cut* says that ORCA printed the first virtual orbitals only. The density above
+    the last of them is then unknown, not zero, and is left out.
+    """
+
+    cut = False
+
+    def __init__(self, parent, orbitals, source=None, cut=False):
         super().__init__(parent, "Density of States", source, "_dos")
+        self.cut = cut
         self.levels = orbital_levels(orbitals)
         every = [e for spin in self.levels.values() for e in spin]
         occupied = [e for e, occ in every if occ > 0.1]
@@ -143,6 +150,13 @@ class DosDialog(_CurveDialog):
         self.chk_levels.toggled.connect(self.redraw)
         self.controls.addWidget(self.chk_levels)
         self.controls.addStretch()
+        if cut:
+            note = QLabel(
+                "ORCA printed only the first virtual orbitals, so the DOS ends at the "
+                "last of them. %output Print[P_OrbEn] 2 end prints all."
+            )
+            note.setWordWrap(True)
+            self.root.addWidget(note)
         self._add_buttons()
         self.redraw()
 
@@ -174,8 +188,11 @@ class DosDialog(_CurveDialog):
     def curves(self):
         """Energy, then total and occupied DOS of each spin channel."""
         low, high = sorted((self.spin_min.value(), self.spin_max.value()))
-        grid = np.linspace(low, high if high > low else low + 1.0, 2000)
+        high = high if high > low else low + 1.0
         fwhm = self.spin_fwhm.value()
+        # Ten points per width, or narrow levels fall between the points.
+        count = min(50_000, max(2000, int(10 * (high - low) / fwhm)))
+        grid = np.linspace(low, high, count)
         headers, columns = ["Energy (eV)"], [grid]
         for spin, levels in self.levels.items():
             # A restricted level holds one state of each spin.
@@ -183,8 +200,11 @@ class DosDialog(_CurveDialog):
             name = "" if spin == "restricted" else f" {spin}"
             shifted = [(e - self._origin(), occ) for e, occ in levels]
             headers += [f"DOS{name} (1/eV)", f"Occupied{name} (1/eV)"]
+            total = weight * density_of_states([e for e, _o in shifted], grid, fwhm)
+            if self.cut:
+                total[grid > max(e for e, _o in shifted)] = np.nan
             columns += [
-                weight * density_of_states([e for e, _o in shifted], grid, fwhm),
+                total,
                 density_of_states(
                     [e for e, _o in shifted], grid, fwhm, [o for _e, o in shifted]
                 ),
@@ -258,6 +278,9 @@ class EsdDialog(_CurveDialog):
         self.chk_norm.toggled.connect(self.redraw)
         self.controls.addWidget(self.chk_norm)
         self.controls.addStretch()
+        if (esd.get("spectrum") or {}).get("parts", ["FC"])[0] != "FC":
+            self.chk_parts.setText("Parts of the intensity")
+            self.combo_unit.setCurrentIndex(self.UNITS.index("cm⁻¹"))  # Raman shift
         rows = list(esd["rows"])
         if esd.get("spectrum"):  # another run may have left a file of the same name
             rows.append(["Spectrum file", _file_label(esd["path"])])
@@ -286,7 +309,8 @@ class EsdDialog(_CurveDialog):
         peak = np.max(np.abs(columns[0])) if len(x) else 0.0
         if self.chk_norm.isChecked() and peak > 0:
             columns = [c / peak for c in columns]
-        return [f"Energy ({unit})", "Total", "FC", "HT"], [x] + columns
+        names = spectrum.get("parts") or ["FC", "HT"]
+        return [f"Energy ({unit})", "Total", *names], [x] + columns
 
     def redraw(self, _value=None):
         """Draw the spectrum, or say which file is missing."""
@@ -297,8 +321,9 @@ class EsdDialog(_CurveDialog):
             axes.text(
                 0.5,
                 0.5,
-                f"Keep {self.esd['file'] or 'the .spectrum file'} beside the output\n"
-                "to plot the spectrum.",
+                f"Keep {self.esd['file']} beside the output\nto plot the spectrum."
+                if self.esd["file"]
+                else "This run saved no spectrum.",
                 ha="center",
                 va="center",
                 transform=axes.transAxes,
@@ -308,8 +333,8 @@ class EsdDialog(_CurveDialog):
             return
         axes.plot(columns[0], columns[1], color="#333333", lw=1.4, label="Total")
         if self.chk_parts.isChecked():
-            axes.plot(columns[0], columns[2], color="#1f5fa8", lw=1.0, label="FC")
-            axes.plot(columns[0], columns[3], color="#c0392b", lw=1.0, label="HT")
+            axes.plot(columns[0], columns[2], color="#1f5fa8", lw=1.0, label=headers[2])
+            axes.plot(columns[0], columns[3], color="#c0392b", lw=1.0, label=headers[3])
             axes.legend(frameon=False)
         # Open on the bands; the file covers a much wider range.
         strong = np.abs(columns[1]) > 0.002 * np.max(np.abs(columns[1]))

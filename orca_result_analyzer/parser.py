@@ -67,6 +67,7 @@ class OrcaParser(
             "scan_steps": [],
             "all_steps": [],
             "mo_geometry_outdated": False,  # orbitals of an earlier cycle
+            "virtual_orbitals_cut": False,  # only the first virtual levels printed
             "nuclear_charges": [],  # per atom, reduced by an ECP
             "rotational_constants": None,  # {"cm", "mhz"}
             "quadrupole": None,

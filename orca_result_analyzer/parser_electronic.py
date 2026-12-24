@@ -282,6 +282,7 @@ class _ElectronicParsingMixin:
     def parse_orbital_energies(self):
         """Parse orbital energies from ORBITAL ENERGIES section"""
         self.data["orbital_energies"] = []
+        self.data["virtual_orbitals_cut"] = False
         self.data["mos"] = []  # Backward compatibility
 
         # Look for "ORBITAL ENERGIES" section
@@ -346,6 +347,8 @@ class _ElectronicParsingMixin:
 
             while curr < len(self.lines):
                 line = self.lines[curr].strip()
+                if line.startswith("*Only the first"):
+                    self.data["virtual_orbitals_cut"] = True
                 if (
                     not line
                     or "---" in line

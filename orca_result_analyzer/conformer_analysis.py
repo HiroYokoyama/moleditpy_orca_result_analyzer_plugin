@@ -48,6 +48,11 @@ class ConformerDialog(QDialog):
         layout = QVBoxLayout(self)
         if conformers["structures"]:
             text = "Select a conformer to draw it in the 3D view."
+        elif conformers.get("mismatch"):
+            text = (
+                f"{conformers['file']} beside the output is of another run or "
+                "incomplete, so the conformers cannot be drawn."
+            )
         else:
             text = (
                 f"Keep {conformers['file'] or 'the .finalensemble.xyz file'} beside the "
