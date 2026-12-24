@@ -120,8 +120,41 @@ def canonical_mo_coeffs(engine, raw_coeffs):
     return dense_vec
 
 
+#: What the display settings are kept for: (key, label in the window).
+VIS_KINDS = (
+    ("mo", "Orbitals"),
+    ("electron_density", "Electron density"),
+    ("spin_density", "Spin density"),
+)
+
+_DENSITY_COMMON = {
+    "opacity": 0.5,
+    "style": "Surface",
+    "color_n": "#0000ff",
+    "smooth_shading": True,
+    "grid_points": 60,
+    "margin": 4.0,
+}
+#: Densities are drawn at other values than orbitals (e/Bohr^3).
+DENSITY_DEFAULTS = {
+    "electron_density": {**_DENSITY_COMMON, "iso": 0.02, "color_p": "#2e8b8b"},
+    "spin_density": {**_DENSITY_COMMON, "iso": 0.005, "color_p": "#ff0000"},
+}
+
+
+def cube_kind(path):
+    """The key in VIS_KINDS of a cube file written by this window."""
+    for kind in DENSITY_DEFAULTS:
+        if str(path).endswith(f"_{kind}.cube"):
+            return kind
+    return "mo"
+
+
 class MODialog(QDialog):
     """Dialog listing MOs, generating their cube files and visualizing them in 3D."""
+
+    vis_kind = "mo"
+    _kind_values = None
 
     # pylint: disable=attribute-defined-outside-init
     # Qt/PyVista pattern: label/actor/state attrs are created lazily, not in __init__.
@@ -218,6 +251,19 @@ class MODialog(QDialog):
         h_preset.addWidget(btn_del_preset)
         vis_layout.addLayout(h_preset)
 
+        # --- What the controls below apply to ---
+        h_kind = QHBoxLayout()
+        h_kind.addWidget(QLabel("Settings for:"))
+        self.combo_kind = QComboBox()
+        self.combo_kind.addItems([label for _key, label in VIS_KINDS])
+        self.combo_kind.setToolTip(
+            "Orbitals, electron density and spin density keep settings of their own.\n"
+            "Showing one of them switches to its settings."
+        )
+        h_kind.addWidget(self.combo_kind)
+        vis_layout.insertLayout(0, h_kind)
+        self._preset_widgets = (self.combo_presets, btn_save_preset, btn_del_preset)
+
         # --- Style & Colors ---
         h_style = QHBoxLayout()
         h_style.addWidget(QLabel("Style:"))
@@ -250,9 +296,9 @@ class MODialog(QDialog):
         h_iso = QHBoxLayout()
         h_iso.addWidget(QLabel("Isovalue:"))
         self.spin_iso = QDoubleSpinBox()
-        self.spin_iso.setRange(0.001, 1.0)
+        self.spin_iso.setDecimals(4)
+        self.spin_iso.setRange(0.0001, 1.0)
         self.spin_iso.setSingleStep(0.005)
-        self.spin_iso.setDecimals(3)
         self.spin_iso.setValue(0.02)
         h_iso.addWidget(self.spin_iso)
 
@@ -293,6 +339,7 @@ class MODialog(QDialog):
         # Load Settings must be called after UI init (including spin_pts / spin_margin)
         self.load_settings()
         self.combo_presets.currentTextChanged.connect(self.apply_preset)
+        self.combo_kind.currentIndexChanged.connect(self.on_kind_selected)
 
         # Warning Layout (Label + Copy Button)
         warn_layout = QHBoxLayout()
@@ -366,7 +413,7 @@ class MODialog(QDialog):
 
         self.btn_density = QPushButton("Electron Density")
         self.btn_density.setToolTip(
-            "Density of all occupied orbitals, drawn at the isovalue set above.\n"
+            "Density of all occupied orbitals.\n"
             "After MP2 or coupled cluster it is that of the reference orbitals."
         )
         self.btn_density.clicked.connect(self.show_electron_density)
@@ -801,6 +848,7 @@ class MODialog(QDialog):
         The compare dialog draws the orbitals itself, so this reuses the
         sequential worker queue but suppresses show_cube for the batch.
         """
+        self.switch_vis_kind("mo")  # orbitals use their own grid
         if self._generation_busy():
             notify(
                 self,
@@ -850,6 +898,7 @@ class MODialog(QDialog):
 
     def visualize_selected_mos(self, force=False):
         """Queue the selected orbitals for cube generation/visualization."""
+        self.switch_vis_kind("mo")  # orbitals use their own grid
         # Batch generation for selected items
         selected = self.tree.selectedItems()
         if not selected:
@@ -1174,6 +1223,8 @@ class MODialog(QDialog):
                 logging.warning("MO: could not create the cube directory: %s", e)
         else:
             path = os.path.join(tempfile.gettempdir(), f"orca_{name}.cube")
+        # Before the grid is read from the controls.
+        self.switch_vis_kind(name)
         self.generation_queue = []
         self.generation_silent = False
         self._ensure_progress_dialog(f"Generating {label.lower()}...")
@@ -1353,7 +1404,12 @@ class MODialog(QDialog):
             }
         }
 
+        self._kind_values = {k: dict(v) for k, v in DENSITY_DEFAULTS.items()}
         if os.path.exists(self.settings_file):
+            saved = load_section(self.settings_file, "density_settings")
+            for kind, values in self._kind_values.items():
+                if isinstance(saved, dict) and isinstance(saved.get(kind), dict):
+                    values.update(saved[kind])
             mo_settings = load_section(self.settings_file, "mo_settings")
             try:
                 # Load presets
@@ -1391,13 +1447,8 @@ class MODialog(QDialog):
         }
         save_section(self.settings_file, "mo_settings", mo_settings)
 
-    def save_preset(self):
-        """Prompt for a name and save the current visualization settings as a preset."""
-        name, ok = QInputDialog.getText(self, "Save Preset", "Preset Name:")
-        if not ok or not name:
-            return
-
-        # Get current state
+    def _control_values(self):
+        """The visualization and grid controls as a preset."""
         data = {
             "iso": self.spin_iso.value(),
             "opacity": self.spin_opacity.value(),
@@ -1412,8 +1463,43 @@ class MODialog(QDialog):
         spin_margin = getattr(self, "spin_margin", None)
         if spin_margin is not None:
             data["margin"] = float(spin_margin.value())
+        return data
 
-        self.presets[name] = data
+    def on_kind_selected(self, index):
+        """Show the settings of the kind picked in the box."""
+        if 0 <= index < len(VIS_KINDS):
+            self.switch_vis_kind(VIS_KINDS[index][0])
+
+    def switch_vis_kind(self, kind):
+        """Keep the controls' values for the current kind and load those of *kind*."""
+        if kind == self.vis_kind:
+            return
+        self._store_vis_kind()
+        self.vis_kind = kind
+        self._set_control_values(self._kind_values[kind])
+        self.spin_iso.setSingleStep(0.005 if kind == "mo" else 0.001)
+        self.combo_kind.blockSignals(True)
+        self.combo_kind.setCurrentIndex([k for k, _label in VIS_KINDS].index(kind))
+        self.combo_kind.blockSignals(False)
+        for widget in self._preset_widgets:  # presets belong to the orbitals
+            widget.setEnabled(kind == "mo")
+
+    def _store_vis_kind(self):
+        """Remember the controls under the current kind; densities go to the file."""
+        if self._kind_values is None:
+            return
+        self._kind_values[self.vis_kind] = self._control_values()
+        if self.vis_kind != "mo":
+            saved = {k: v for k, v in self._kind_values.items() if k != "mo"}
+            save_section(self.settings_file, "density_settings", saved)
+
+    def save_preset(self):
+        """Prompt for a name and save the current visualization settings as a preset."""
+        name, ok = QInputDialog.getText(self, "Save Preset", "Preset Name:")
+        if not ok or not name:
+            return
+
+        self.presets[name] = self._control_values()
 
         # Update combo
         self.combo_presets.blockSignals(True)
@@ -1443,12 +1529,8 @@ class MODialog(QDialog):
 
         self.save_settings()
 
-    def apply_preset(self, name):
-        """Apply a named preset's values to the visualization controls."""
-        if name not in self.presets:
-            return
-        data = self.presets[name]
-
+    def _set_control_values(self, data):
+        """Fill the visualization and grid controls without redrawing."""
         # Block signals on all vis controls so intermediate changes do NOT each
         # trigger a separate show_cube() call (which would alter other MOs).
         spin_pts = getattr(self, "spin_pts", None)
@@ -1489,6 +1571,14 @@ class MODialog(QDialog):
             for w in controls:
                 w.blockSignals(False)
 
+    def apply_preset(self, name):
+        """Apply a named preset's values to the visualization controls."""
+        if name not in self.presets:
+            return
+        data = self.presets[name]
+
+        self._set_control_values(data)
+
         # One single redraw after all values are set
         self.update_vis_only()
         self.save_settings()  # Save last used
@@ -1514,7 +1604,9 @@ class MODialog(QDialog):
     def update_vis_only(self):
         """Redraw the last-shown cube with the current visualization settings."""
         if self.last_cube_path and os.path.exists(self.last_cube_path):
-            self.show_cube(self.last_cube_path)
+            # The controls may have been set to another kind to prepare it.
+            if cube_kind(self.last_cube_path) == self.vis_kind:
+                self.show_cube(self.last_cube_path)
 
     def show_cube(self, path):
         """Load a cube file and render its +/- isosurfaces in the 3D view."""
@@ -1532,6 +1624,7 @@ class MODialog(QDialog):
         if not mw:
             return
 
+        self.switch_vis_kind(cube_kind(path))
         cp = self.get_color_hex("p")
         cn = self.get_color_hex("n")
         style = self.combo_style.currentText().lower()  # surface, wireframe, points
@@ -1557,6 +1650,8 @@ class MODialog(QDialog):
     def closeEvent(self, event):
         """Clean up 3D actors when closing"""
         self._is_closing = True
+        if self.vis_kind != "mo":
+            self._store_vis_kind()
         self.cancel_generation()
         self.generation_done_cb = None
         if getattr(self, "progress_dialog", None) is not None:
@@ -1767,6 +1862,7 @@ class MODialog(QDialog):
     def generate_specific_orbital(self, index, label, spin_suffix=""):  # pylint: disable=unused-argument
         # label is unused: index + spin_suffix fully identify the orbital to generate.
         """Called from Diagram to generate cube"""
+        self.switch_vis_kind("mo")  # orbitals use their own grid
         # Diagram index is index within spin channel.
         # We need to find the MO with that index and spin.
 
