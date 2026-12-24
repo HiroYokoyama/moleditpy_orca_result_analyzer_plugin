@@ -1,11 +1,10 @@
 """Sections added to the parser for the table, curve and conformer windows.
 
 The outputs in sample_outputs/result_tables were run for this suite with ORCA 6.1.1
-and 7.0.0. Expected values are the numbers printed there; the density is compared
-with cube files that ORCA wrote in the same jobs.
+and 7.0.0. Expected values are the numbers printed there. What the plugin computes
+itself is tested in test_against_orca_tools.py.
 """
 
-import json
 import os
 import re
 import sys
@@ -230,42 +229,7 @@ class TestConformers(unittest.TestCase):
 
 class TestDensity(unittest.TestCase):
     def setUp(self):
-        self.engine_module = gui_harness.load_isolated("mo_engine")
-        self.mo = gui_harness.load_isolated("mo_analysis")
         self.density = gui_harness.load_isolated("density")
-
-    def test_equals_the_cubes_written_by_orca(self):
-        with open(
-            os.path.join(FOLDER, "orca_plot_density.json"), encoding="utf-8"
-        ) as handle:
-            reference = json.load(handle)
-        for name, expected in reference.items():
-            data = _data(name)
-            shells = [
-                {
-                    "type": s["l"] if "l" in s else s["type"],
-                    "center": np.array(s.get("origin", s.get("center"))) / 0.529177249,
-                    "exps": np.array(s["exps"]),
-                    "coeffs": np.array(s["coeffs"]),
-                    "cartesian": False,
-                }
-                for s in data["basis_set_shells"]
-            ]
-            engine = self.engine_module.BasisSetEngine(shells)
-            points = np.array(expected["points"])
-            for key, spin in (("electron", False), ("spin", True)):
-                with self.subTest(output=name, density=key):
-                    rows, weights = self.density.occupied_orbitals(
-                        data["mo_coeffs"], data["orbital_energies"], spin
-                    )
-                    self.assertAlmostEqual(sum(weights), 1.0 if spin else 9.0)
-                    matrix = np.column_stack(
-                        [self.mo.canonical_mo_coeffs(engine, row) for row in rows]
-                    )
-                    values = self.density.DensityEngine(
-                        engine, matrix, weights
-                    ).evaluate_mo_on_grid("", points)
-                    np.testing.assert_allclose(values, expected[key], atol=1e-3)
 
     def test_partial_orbital_list_is_refused(self):
         data = _data("dens_orca7")

@@ -1,6 +1,7 @@
 """Fixtures made with tools/sanitize_orca_output.py must not say who ran them, or where."""
 
 import importlib.util
+import lzma
 import os
 import re
 import unittest
@@ -8,7 +9,7 @@ import unittest
 HERE = os.path.dirname(__file__)
 FOLDERS = [
     os.path.join(HERE, "sample_outputs", name)
-    for name in ("real_outputs", "job_outputs", "result_tables")
+    for name in ("real_outputs", "job_outputs", "result_tables", "orca_tools")
 ]
 TOOL = os.path.join(HERE, "..", "tools", "sanitize_orca_output.py")
 
@@ -62,12 +63,13 @@ class TestFixturePrivacy(unittest.TestCase):
             os.path.join(folder, name)
             for folder in FOLDERS
             for name in sorted(os.listdir(folder))
-            if name.endswith((".out", ".spectrum", ".xyz"))
+            if name.endswith((".out", ".spectrum", ".xyz", ".xz"))
         ]
         self.assertGreater(len(paths), 70)
         for path in paths:
             name = os.path.basename(path)
-            with open(path, encoding="utf-8") as handle:
+            opener = lzma.open if name.endswith(".xz") else open
+            with opener(path, "rt", encoding="utf-8") as handle:
                 text = handle.read()
             for label, pattern in _FORBIDDEN.items():
                 with self.subTest(fixture=name, kind=label):

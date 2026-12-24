@@ -8,7 +8,7 @@ import numpy as np
 
 
 class IncompleteOrbitalsError(ValueError):
-    """The output does not list the coefficients of every occupied orbital."""
+    """The output does not list the orbitals that the density needs."""
 
 
 def _occupation(orbital):
@@ -21,6 +21,13 @@ def occupied_orbitals(mo_coeffs, orbital_energies, spin_density=False):
     A weight is the occupation, negative for beta orbitals in a spin density.
     Raises IncompleteOrbitalsError when electrons would be missing.
     """
+    if spin_density and not any(
+        orbital.get("spin") == "beta" for orbital in (mo_coeffs or {}).values()
+    ):
+        raise IncompleteOrbitalsError(
+            "The spin density needs separate alpha and beta orbitals, and this "
+            "output lists one set."
+        )
     rows, weights = [], []
     for orbital in (mo_coeffs or {}).values():
         occ = _occupation(orbital)

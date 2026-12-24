@@ -6,6 +6,9 @@ import logging
 #: Cycle banner; the max-cycles warning also ends "... number of optimization cycles".
 _OPT_CYCLE = re.compile(r"OPTIMIZATION CYCLE\s+(\d+)")
 
+#: The line of dashes under a section title.
+_HEADING_RULE = re.compile(r"^\s*-{3,}\s*$")
+
 #: ORCA's basis-function label in an MO coefficient row: "1s", "2pz", "1f+3".
 _AO_LABEL = re.compile(r"^\d+[spdfghik]")
 
@@ -103,11 +106,13 @@ class _ElectronicParsingMixin:
                     curr += 1
                     continue
                 if (
-                    "ORBITALS" in line
+                    line[0].isalpha()
                     and curr + 1 < len(self.lines)
-                    and "--------" in self.lines[curr + 1]
+                    and _HEADING_RULE.match(self.lines[curr + 1])
                 ):
-                    break  # Next block
+                    # Next block. LargePrint puts the density matrix after the
+                    # orbitals, laid out like another set of them.
+                    break
 
                 parts = line.split()
                 if not parts:

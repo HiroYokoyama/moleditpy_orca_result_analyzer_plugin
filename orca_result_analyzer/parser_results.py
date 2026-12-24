@@ -182,7 +182,7 @@ class _ResultTablesParsingMixin:
             elif line.startswith("Type of density"):
                 entry["density"] = line.split(":", 1)[1].strip()
             elif "raw cartesian tensor" in line.lower():
-                rows = [_floats(l) for l in self.lines[i + 1 : i + 4]]
+                rows = [_floats(row) for row in self.lines[i + 1 : i + 4]]
             elif "diagonalized tensor" in line.lower():
                 entry["principal"] = _floats("".join(self.lines[i + 1 : i + 2]))
             elif "sotropic polarizability" in line:

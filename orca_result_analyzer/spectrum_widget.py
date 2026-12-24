@@ -172,6 +172,19 @@ class SpectrumWidget(QWidget):
         """Save the current plot as a PNG."""
         self.canvas.figure.savefig(path, dpi=300, bbox_inches="tight")
 
+    def _band_centre(self, item):
+        """Position of the band of *item* on the x axis.
+
+        ORCA prints wavelengths with one decimal, up to 22 cm-1 off at 150 nm
+        so the wavenumber printed beside it is used where there is one.
+        """
+        x = item.get(self.x_key, 0.0)
+        cm = item.get("energy_cm")
+        if self.broaden_in_energy and isinstance(cm, (int, float)) and cm > 0 and x:
+            if abs(1e7 / cm - x) < 0.06:
+                return 1e7 / cm
+        return x
+
     def _wavelength_band_limits(self, xs, n_sigma):
         """Wavelengths (nm) within which bands broadened in cm-1 reach n_sigma widths."""
         cms = [1e7 / x for x in xs if x > 1e-6]
@@ -186,7 +199,7 @@ class SpectrumWidget(QWidget):
         # Filter valid data
         points = []
         for item in self.data_list:
-            x = item.get(self.x_key, 0.0)
+            x = self._band_centre(item)
             y = item.get(self.y_key, 0.0)
             if y is not None and abs(y) > 1e-12:
                 points.append((x, y))
@@ -356,7 +369,7 @@ class SpectrumWidget(QWidget):
             # Filter valid data for Gaussian Curve
             gaussian_points = []
             for item in self.data_list:
-                x = item.get(self.x_key, 0.0)
+                x = self._band_centre(item)
                 y = item.get(self.y_key, 0.0)
                 if y is not None and abs(y) > 1e-12:
                     gaussian_points.append((x, y))
