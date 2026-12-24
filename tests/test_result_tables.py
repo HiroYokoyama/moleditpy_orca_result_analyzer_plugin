@@ -8,6 +8,7 @@ itself is tested in test_against_orca_tools.py.
 import os
 import re
 import sys
+import tempfile
 import unittest
 from unittest.mock import MagicMock
 
@@ -159,6 +160,62 @@ class TestEpr(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertEqual((found[0]["energy_ev"], found[0]["energy_nm"]), (9.0, 137.8))
 
+    def test_multipole_tables_do_not_replace_the_dipole_strengths(self):
+        """Titles and columns as in the One Photon Spectroscopy chapter of the manual."""
+        with open(os.path.join(FOLDER, "phosp_orca7.out"), encoding="utf-8") as fh:
+            lines = fh.read().split("\n")
+        titles = [i for i, l in enumerate(lines) if "SOC CORRECTED CD SPECTRUM" in l]
+        end = titles[-1]
+        while "->" not in lines[end] or lines[end + 1].strip():
+            end += 1
+        rule = "-" * 90
+        row = "  0-1.0A  ->  1-3.0A    2.878427   23216.1   430.7   0.77000"
+        extra = []
+        for title in (
+            "ABSORPTION SPECTRUM VIA TRANSITION ELECTRIC DIPOLE MOMENTS (- Extended -)",
+            "ABSORPTION SPECTRUM COMBINED ELECTRIC DIPOLE + MAGNETIC DIPOLE + "
+            "ELECTRIC QUADRUPOLE SPECTRUM",
+            "ABSORPTION SPECTRUM COMBINED ELECTRIC DIPOLE + MAGNETIC DIPOLE + "
+            "ELECTRIC QUADRUPOLE SPECTRUM (Velocity)",
+            "ABSORPTION SPECTRUM VIA FULL SEMI-CLASSICAL FORMULATION",
+            "CD SPECTRUM VIA FULL SEMI-CLASSICAL FORMULATION",
+        ):
+            extra += ["", rule, f"      SOC CORRECTED {title}", rule, "Transition", row]
+        parser = load_standalone_parser("soc_multipole").OrcaParser()
+        text = "\n".join(lines[: end + 1] + extra + [""] + lines[end + 1 :])
+        parser.load_from_memory(text, "x.out")
+        self.assertEqual(parser.data["soc_states"], _data("phosp_orca7")["soc_states"])
+        self.assertIsNotNone(parser.data["soc_states"][0]["rot_vel"])
+
+    def test_transition_without_energy_is_no_band(self):
+        """The manual shows such a row with a wavelength of 2927278012.6 nm."""
+        parser = load_standalone_parser("soc_zero").OrcaParser()
+        rule = "-" * 90
+        title = (
+            "SOC CORRECTED ABSORPTION SPECTRUM VIA TRANSITION ELECTRIC DIPOLE MOMENTS"
+        )
+        rows = [
+            "  2-5.0A  ->  3-5.0A    0.000000       0.0  2927278012.6   0.000000000",
+            "  0-5.0A  ->  5-5.0A    0.012398     100.0  100000.0   0.000000100",
+        ]
+        text = [rule, title, rule, "Transition", rule, *rows, ""]
+        parser.load_from_memory("\n".join(text), "x.out")
+        self.assertEqual([s["state"] for s in parser.data["soc_states"]], [5])
+
+    def test_response_g_matrix_after_qdpt_keeps_its_own_method(self):
+        with open(os.path.join(FOLDER, "cas_orca7.out"), encoding="utf-8") as fh:
+            cas = fh.read()
+        with open(os.path.join(FOLDER, "zfs_orca7.out"), encoding="utf-8") as fh:
+            zfs = fh.read().split("\n")
+        start = zfs.index("ELECTRONIC G-MATRIX")
+        parser = load_standalone_parser("g_after").OrcaParser()
+        text = cas + "\n" + "\n".join(zfs[start : start + 40])
+        parser.load_from_memory(text, "x.out")
+        self.assertEqual(
+            [g["method"] for g in parser.data["g_matrices"]],
+            ["CASSCF, SOC", "CASSCF, SOC + SSC", "SCF"],
+        )
+
     def test_every_initial_state_of_a_degenerate_ground_state_is_kept(self):
         for version, data in _both("cas"):
             with self.subTest(orca=version):
@@ -213,6 +270,27 @@ class TestEnergies(unittest.TestCase):
                 total = data["led"]["interactions"][-1]
                 self.assertEqual(total["label"], "Total interaction")
                 self.assertAlmostEqual(total["kcal"], -29.406, 2)
+
+    def test_every_pair_of_many_fragments_is_read(self):
+        """A cluster prints more than 200 lines between its pairs and the summary."""
+        with open(os.path.join(FOLDER, "led_orca7.out"), encoding="utf-8") as fh:
+            lines = fh.read().split("\n")
+        start = next(
+            i for i, l in enumerate(lines) if l.startswith("Interaction of Fragments")
+        )
+        block = lines[start : start + 7]
+        pairs = [(i, j) for i in range(2, 9) for j in range(1, i)]
+        many = []
+        for i, j in pairs:
+            many += [f"Interaction of Fragments {i:3d} and {j:3d}:"] + block[1:]
+        parser = load_standalone_parser("led_many").OrcaParser()
+        parser.load_from_memory(
+            "\n".join(lines[:start] + many + lines[start + 7 :]), "x.out"
+        )
+        found = [e["pair"] for e in parser.data["led"]["interactions"]]
+        self.assertEqual(
+            list(dict.fromkeys(found)), [f"{i} \u2013 {j}" for i, j in pairs]
+        )
 
     def test_timings(self):
         parser = load_standalone_parser("result_tables").OrcaParser()
@@ -277,6 +355,53 @@ class TestSpectra(unittest.TestCase):
             curves._file_label(path), r"^phosp\.spectrum, written \d{4}-\d\d-\d\d"
         )
 
+    def _spectrum(self, header, rows, unit=None):
+        """A .spectrum file beside an ESD output whose input has *unit*."""
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "a.spectrum"), "w") as fh:
+                fh.write("\n".join([header] + ["\t".join(map(str, r)) for r in rows]))
+            echo = [f"|  5>   UNIT {unit}"] if unit else []
+            text = echo + [
+                "ORCA EXCITED STATE DYNAMICS",
+                "The fluorescence spectrum was saved in\ta.spectrum",
+            ]
+            parser = load_standalone_parser("esd_unit").OrcaParser()
+            parser.load_from_memory("\n".join(text), os.path.join(folder, "a.out"))
+            return parser.data["esd"]["spectrum"]
+
+    def test_spectrum_file_in_another_unit(self):
+        """%esd UNIT NM or EV writes the x axis of the file in that unit."""
+        header = "Energy\tTotalSpectrum\tIntensityFC\tIntensityHT"
+        cm = np.arange(1, 400) * 104.719755
+        for name, axis in (
+            ("CM-1", cm),
+            ("nm", 1e7 / cm),
+            ("EV", cm * 1239.84193e-7),
+        ):
+            rows = [(f"{x:.6f}", 1.0, 1.0, 0.0) for x in axis]
+            for echoed in (name, None):  # a later job of a file has no input echo
+                with self.subTest(unit=name, echoed=echoed):
+                    found = self._spectrum(header, rows, echoed)
+                    np.testing.assert_allclose(found["energy"], cm, rtol=1e-4)
+        # Even wavelengths would look like wavenumbers: here the input decides.
+        rows = [(x, 1.0, 1.0, 0.0) for x in (400.0, 401.0, 402.0)]
+        found = self._spectrum(header, rows, "NM")
+        np.testing.assert_allclose(found["energy"], [25000.0, 24937.66, 24875.62], 1e-6)
+
+    def test_raman_orders_are_not_called_franck_condon(self):
+        header = "Energy\tTotalSpectrum\tIntensityO1\tIntensityO2"
+        rows = [(100.0 * k, 3.0, 2.0, 1.0) for k in range(1, 40)]
+        spectrum = self._spectrum(header, rows)
+        self.assertEqual(spectrum["parts"], ["O1", "O2"])
+        curves = gui_harness.load_isolated("curve_analysis")
+        dialog = curves.EsdDialog.__new__(curves.EsdDialog)
+        dialog.esd = {"spectrum": spectrum}
+        dialog.combo_unit = MagicMock(currentIndex=MagicMock(return_value=2))
+        dialog.chk_norm = MagicMock(isChecked=MagicMock(return_value=False))
+        self.assertEqual(
+            dialog.curves()[0], ["Energy (cm\u207b\u00b9)", "Total", "O1", "O2"]
+        )
+
     def test_missing_spectrum_file_is_named(self):
         esd = _data("fluor_orca7")["esd"]
         self.assertEqual((esd["file"], esd["spectrum"]), ("fluor.spectrum", None))
@@ -295,7 +420,9 @@ class TestConformers(unittest.TestCase):
 
     def test_ensemble_of_another_run_is_not_used(self):
         # The file beside both outputs belongs to the ORCA 7 one.
-        self.assertEqual(_data("goat_orca6")["conformers"]["structures"], [])
+        found = _data("goat_orca6")["conformers"]
+        self.assertEqual((found["structures"], found["mismatch"]), ([], True))
+        self.assertFalse(_data("goat_orca7")["conformers"]["mismatch"])
 
 
 class TestDensity(unittest.TestCase):
@@ -387,6 +514,39 @@ class TestDensityOfStates(unittest.TestCase):
         step = grid[1] - grid[0]
         self.assertAlmostEqual(float(total.sum() * step), 6.0, 6)
         self.assertAlmostEqual(float(occupied.sum() * step), 3.0, 6)
+
+    def _dialog(self, levels, low, high, fwhm, cut=False):
+        dialog = self.curves.DosDialog.__new__(self.curves.DosDialog)
+        dialog.levels, dialog.homo, dialog.cut = levels, None, cut
+        for name, value in (("spin_min", low), ("spin_max", high), ("spin_fwhm", fwhm)):
+            setattr(dialog, name, MagicMock(value=MagicMock(return_value=value)))
+        dialog.chk_shift = MagicMock(isChecked=MagicMock(return_value=False))
+        return dialog
+
+    def test_dos_ends_with_the_printed_virtual_orbitals(self):
+        """Zero above the last printed level would read as an absence of states."""
+        path = os.path.join(FOLDER, "..", "c33cl-nbo7.out")
+        parser = load_standalone_parser("cut_virtuals").OrcaParser()
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            parser.load_from_memory(fh.read(), path)
+        self.assertIs(parser.data["virtual_orbitals_cut"], True)
+        self.assertIs(_data("epr_orca7")["virtual_orbitals_cut"], True)
+        self.assertIs(_data("dens_orca7")["virtual_orbitals_cut"], False)
+        levels = self.curves.orbital_levels(parser.data["orbital_energies"])
+        last = max(e for spin in levels.values() for e, _o in spin)
+        for cut in (True, False):
+            with self.subTest(cut=cut):
+                _h, columns = self._dialog(levels, -20, 8, 0.5, cut).curves()
+                above = columns[0] > last
+                self.assertIs(bool(np.isnan(columns[1][above]).all()), cut)
+                self.assertFalse(np.isnan(columns[1][~above]).any())
+                self.assertFalse(np.isnan(columns[2]).any())
+
+    def test_narrow_levels_keep_their_height(self):
+        levels = {"restricted": [(-5.00314, 2.0)]}
+        _h, columns = self._dialog(levels, -20, 10, 0.01).curves()
+        peak = 2.0 * 2.0 * np.sqrt(np.log(2.0) / np.pi) / 0.01
+        self.assertAlmostEqual(columns[1].max() / peak, 1.0, 2)
 
     def test_levels_by_spin(self):
         levels = self.curves.orbital_levels(_data("dens_orca7")["orbital_energies"])

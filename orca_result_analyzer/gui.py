@@ -1420,6 +1420,15 @@ class OrcaResultAnalyzerDialog(QDialog):
             )
             return
 
+        if mo_coeffs and self.parser.data.get("mo_geometry_outdated"):
+            QMessageBox.warning(
+                self,
+                "Orbitals of an Earlier Geometry",
+                "The orbitals in this output belong to an earlier geometry than the "
+                "last one, as in an unfinished optimization. Isosurfaces drawn from "
+                "them would mix the two geometries and be wrong.",
+            )
+
         if getattr(self, "mo_dlg", None) is not None and self.mo_dlg is not None:
             self.mo_dlg.close()
 
@@ -1779,7 +1788,10 @@ class OrcaResultAnalyzerDialog(QDialog):
                 self, "Density of States", "This output has no orbital energies."
             )
             return
-        self._replace_dialog("dos_dlg", DosDialog(self, orbitals, self.parser.filename))
+        cut = bool(self.parser.data.get("virtual_orbitals_cut"))
+        self._replace_dialog(
+            "dos_dlg", DosDialog(self, orbitals, self.parser.filename, cut)
+        )
 
     def show_esd(self):
         """Open the vibronic spectrum and rate of an ESD run."""

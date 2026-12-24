@@ -11,6 +11,8 @@ import re
 _FLOAT = r"[-+]?\d+\.\d+(?:[eE][-+]?\d+)?"
 _FLOATS = re.compile(_FLOAT)
 _RULE = re.compile(r"^\s*-{10,}\s*$")
+#: hc in eV·nm.
+EV_NM = 1239.84193
 
 
 def _floats(text):
@@ -56,12 +58,20 @@ def read_multi_xyz(path):
     return frames
 
 
-def read_esd_spectrum(path):
-    """{"energy", "total", "fc", "ht"} columns of an ORCA .spectrum file, or None."""
+def read_esd_spectrum(path, unit=None):
+    """{"energy", "total", "fc", "ht"} columns of an ORCA .spectrum file, or None.
+
+    The energy is returned in cm-1. *unit* is the one of the file: "CM-1", "NM" or
+    "EV", as in ORCA's UNIT keyword; without it, it is told from the numbers.
+    "parts" names the last two columns, which are not FC and HT in a Raman spectrum.
+    """
     columns = {"energy": [], "total": [], "fc": [], "ht": []}
+    parts = ["FC", "HT"]
     try:
         with open(path, encoding="utf-8", errors="replace") as fh:
-            next(fh, None)
+            named = re.findall(r"Intensity(\w+)", next(fh, ""))
+            if len(named) == 2:
+                parts = named
             for line in fh:
                 values = [float(v) for v in line.split()]
                 if not values:
@@ -74,7 +84,27 @@ def read_esd_spectrum(path):
     except (OSError, ValueError) as e:
         logging.warning("Could not read the spectrum %s: %s", path, e)
         return None
-    return columns if columns["energy"] else None
+    if not columns["energy"]:
+        return None
+    unit = unit or _axis_unit(columns["energy"])
+    if unit == "EV":
+        columns["energy"] = [v * 1e7 / EV_NM for v in columns["energy"]]
+    elif unit == "NM":
+        columns["energy"] = [1e7 / v if v > 0 else 0.0 for v in columns["energy"]]
+    columns["parts"] = parts
+    return columns
+
+
+def _axis_unit(values):
+    """Unit of the x axis of a .spectrum file, which does not name it.
+
+    ORCA computes the spectrum at even steps of energy, so uneven ones are
+    wavelengths; 100 eV would be 800,000 cm-1.
+    """
+    if max(values) < 100.0:
+        return "EV"
+    steps = [abs(b - a) for a, b in zip(values, values[1:])]
+    return "NM" if steps and max(steps) > 1.01 * min(steps) else "CM-1"
 
 
 class _ResultTablesParsingMixin:
@@ -258,14 +288,15 @@ class _ResultTablesParsingMixin:
             elif re.match(r"^\s*ELECTRONIC G-MATRIX", line):
                 entry = self._read_g_matrix(i)
                 if entry:
-                    entry["method"] = level or entry["method"]
-                    if level and coupling:
-                        entry["method"] = f"{level}, {coupling}"
+                    # A "Method" line belongs to a response property, also when it
+                    # follows the QDPT of the same job.
+                    if not entry["method"]:
+                        entry["method"] = ", ".join(t for t in (level, coupling) if t)
                     self.data["g_matrices"].append(entry)
             elif re.match(r"^\s*ZERO-FIELD[- ]SPLITTING\s*$", line):
                 entry = self._read_zfs(i)
                 if entry:
-                    entry["method"] = level or entry["method"]
+                    entry["method"] = entry["method"] or level
                     self.data["zero_field_splitting"].append(entry)
 
         starts = self._headings("ELECTRIC AND MAGNETIC HYPERFINE STRUCTURE")
@@ -401,9 +432,15 @@ class _ResultTablesParsingMixin:
         for i in self._headings(
             "SOC CORRECTED", r"^\s*SOC CORRECTED (ABSORPTION|CD) SPECTRUM"
         ):
-            title = self.lines[i]
+            title = self.lines[i].upper()
+            # The multipole and semi-classical tables hold other strengths, or the
+            # dipole ones with fewer decimals.
+            if "COMBINED" in title or "CLASSICAL" in title:
+                continue
             kind = "rot" if " CD " in title else "osc"
             key = f"{kind}_{'vel' if 'VELOCITY' in title else 'len'}"
+            if key in seen and "EXTENDED" in title:  # the same strengths once more
+                continue
             if key in seen:  # printed again, with other energies: the last set counts
                 states, seen = {}, set()
             seen.add(key)
@@ -441,7 +478,7 @@ class _ResultTablesParsingMixin:
                     continue
                 cm, nm, strength = values[:3]
                 ev = 1239.84193 / nm if nm else 0.0
-            if nm <= 0:
+            if nm <= 0 or cm <= 0:
                 continue
             state = states.setdefault(
                 (source, target),
@@ -657,11 +694,8 @@ class _ResultTablesParsingMixin:
         """The final summary, preceded by each pair's total interaction."""
         led = {"interactions": [], "summary": []}
         pair = None
-        first = max(0, start - 200)
-        for i in range(start, first, -1):
-            if "INTER- vs INTRA-FRAGMENT TOTAL ENERGIES" in self.lines[i]:
-                first = i
-                break
+        heads = self._headings("INTER- vs INTRA-FRAGMENT TOTAL ENERGIES")
+        first = max((i for i in heads if i < start), default=start)
         for line in self.lines[first:start]:
             m = re.match(r"^Interaction of Fragments\s+(\d+) and\s+(\d+)", line)
             if m:
@@ -742,16 +776,19 @@ class _ResultTablesParsingMixin:
             return
         structures = []
         path = self._beside(name)
+        mismatch = False
         if path:
             structures = read_multi_xyz(path)
             if not self._ensemble_matches(rows, structures):
                 logging.warning("%s does not belong to this output; ignored.", path)
                 structures = []
+                mismatch = True
         self.data["conformers"] = {
             "rows": rows,
             "notes": notes,
             "file": name,
             "structures": structures,
+            "mismatch": mismatch,  # the file is there but of another run
         }
 
     @staticmethod
@@ -806,5 +843,14 @@ class _ResultTablesParsingMixin:
             "rows": rows,
             "file": name,
             "path": path,
-            "spectrum": read_esd_spectrum(path) if path else None,
+            "spectrum": read_esd_spectrum(path, self._esd_unit()) if path else None,
         }
+
+    def _esd_unit(self):
+        """The UNIT of the spectrum file in the echoed input, or None."""
+        unit = None
+        for line in self.lines:
+            m = re.match(r"^\|\s*\d+>[^#]*\bUNIT\s+(CM-1|NM|EV)\b", line, re.IGNORECASE)
+            if m:
+                unit = m.group(1).upper()
+        return unit

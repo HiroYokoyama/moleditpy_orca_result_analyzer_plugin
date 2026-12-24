@@ -770,6 +770,26 @@ class TestStatesOfSeveralMultiplicities(_TDDFTCase):
         self.assertEqual(rows[0][2:], ["State", "Multiplicity", "Root"])
         self.assertEqual(rows[1][1:], ["0.0", "1", "3", "0"])
 
+    def test_spin_orbit_states_name_the_state_they_start_from(self):
+        """A triplet ground state gives each state three times."""
+        soc = []
+        for initial in (0, 1, 2):
+            item = dict(self._states()[1], state=5, initial=initial, soc=True)
+            item.update(mult=None, root=None)
+            soc.append(item)
+        dlg = T.TDDFTDialog(self.host, [], [], soc)
+        dlg._sync_state_combo(dict(soc[1]))
+        self.assertEqual(dlg.combo_state.currentIndex(), 2)
+        self.assertEqual(T.state_report_line(soc[2]), "spin-orbit state, from state 2")
+        path = os.path.join(self.tmp, "soc.csv")
+        self.assertTrue(dlg.spectrum.save_sticks_csv(path))
+        with open(path, encoding="utf-8") as handle:
+            rows = list(csv.reader(handle))
+        self.assertEqual(rows[0][2:4], ["Initial state", "State"])
+        self.assertEqual(
+            [r[2:4] for r in rows[1:]], [["0", "5"], ["1", "5"], ["2", "5"]]
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

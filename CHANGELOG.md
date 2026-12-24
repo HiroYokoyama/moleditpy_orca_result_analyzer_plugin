@@ -8,6 +8,28 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 6.5.2 — 2026-12-25
+
+### Wrong results
+
+- (6.5.0 to 6.5.1) Spin-orbit corrected spectra of jobs that also print the multipole or semi-classical tables (`DecomposeFosc`, `DoHigherMoments`, `DoFullSemiclassical`): those tables replaced the dipole strengths, and strengths of the other kinds were lost. Only the electric and velocity dipole tables are read now. Redo spectra of such jobs.
+- (up to 6.5.1) Orbitals of an unfinished optimization were drawn at the last geometry, although ORCA had printed them for the first cycle only. The orbital window now says so when it opens. Redo orbital figures made from such outputs.
+- (6.5.0 to 6.5.1) Density of states: ORCA prints the first 10 virtual orbitals only, unless asked for more, and the curve was drawn as zero above them. It now ends at the last printed level, and the window says how to print all of them. The occupied part was right.
+- (6.5.0 to 6.5.1) Vibronic spectra written with `%esd UNIT NM` or `UNIT EV` were drawn as if the file were in cm⁻¹.
+- (6.5.0 to 6.5.1) LED of about six fragments or more: the first pairs were missing from the interaction table.
+
+### Fixed
+
+- (6.5.0 to 6.5.1) The two orders of a resonance Raman spectrum are no longer called Franck-Condon and Herzberg-Teller, and the plot opens in cm⁻¹.
+- (6.5.0 to 6.5.1) Spin-orbit corrected states: the stick CSV and the report give the initial state too, and transitions of zero energy are left out.
+- (6.5.0 to 6.5.1) A g-matrix or zero-field splitting from a response calculation keeps its own method when it follows a QDPT in the same job.
+- (6.5.0 to 6.5.1) Density of states with a broadening below about 0.05 eV: the grid is fine enough for the peak heights.
+- (6.5.0 to 6.5.1) Conformers window: an ensemble file of another run is reported as such, not as missing. The ESD window no longer asks for a spectrum file when the run saved none.
+
+### Verification
+
+- From reading the code, the outputs in the test suite and the ORCA manual; ORCA was not run for this release. The multipole spin-orbit tables, spectra in nm or eV and resonance Raman files follow the manual, as no real output of these was at hand.
+
 ## 6.5.1 — 2026-12-25
 
 ### Wrong results

@@ -50,7 +50,12 @@ _MULTIPLICITY_NAMES = {
 }
 
 #: Columns the stick CSV adds when a job prints states of several multiplicities.
-STATE_COLUMNS = (("State", "state"), ("Multiplicity", "mult"), ("Root", "root"))
+STATE_COLUMNS = (
+    ("Initial state", "initial"),
+    ("State", "state"),
+    ("Multiplicity", "mult"),
+    ("Root", "root"),
+)
 
 
 def multiplicity_name(mult):
@@ -80,6 +85,8 @@ def state_choices(shown, every):
 def state_report_line(item):
     """'Triplet (3)  root 1' for the report; '' when neither is known."""
     parts = []
+    if item.get("soc"):
+        parts.append(f"spin-orbit state, from state {item.get('initial', 0)}")
     if item.get("mult") is not None:
         parts.append(f"{multiplicity_name(item['mult'])} ({item['mult']})")
     if item.get("root") is not None:
@@ -620,12 +627,14 @@ class TDDFTDialog(QDialog):
         """Point the state picker at *item* without re-triggering the selection."""
         index = 0
         # The spectrum hands back copies of the states, so match by number; ORCA 5
-        # numbers the triplets from 1 again.
-        state = None if item is None else (item.get("state"), item.get("mult"))
+        # numbers the triplets from 1 again, and a spin-orbit state is reached from
+        # every component of the ground state.
+        keys = ("state", "mult", "initial")
+        state = None if item is None else [item.get(k) for k in keys]
         for k in range(1, self.combo_state.count()):
             position = self.combo_state.itemData(k)
             other = self.excitations[position]
-            if state == (other.get("state"), other.get("mult")):
+            if state == [other.get(key) for key in keys]:
                 index = k
                 break
         self.combo_state.blockSignals(True)
