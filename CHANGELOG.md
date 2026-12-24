@@ -8,6 +8,20 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 6.5.2 — 2026-12-25
+
+### Fixed
+
+- Electrostatic potential of an atom with an effective core potential: the isosurface could include a small shell inside the core of that atom, hidden by the outer surface. The potential there is large, so the highest value given was that of the hidden shell, and the automatic color range made the whole visible surface one color. The shell is left out now.
+
+### Added
+
+- The density and the potential are refused when the occupied orbitals are not normalised in the printed basis set, which is checked with analytic overlap integrals. Semi-empirical methods print such orbitals.
+
+### Verification
+
+- The norms of all occupied orbitals of the test outputs are 1 within 1e-4. The comparison with ORCA's own cube files and `orca_vpot` is unchanged.
+
 ## 6.5.1 — 2026-12-25
 
 ### Wrong results

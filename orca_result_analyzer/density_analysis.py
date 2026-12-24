@@ -31,6 +31,7 @@ from .density import (
     IncompleteOrbitalsError,
     fingerprint,
     occupied_orbitals,
+    orbital_norms,
 )
 from .mo_analysis import _RUNNING_WORKERS, MODialog, canonical_mo_coeffs
 from .mo_engine import (
@@ -375,6 +376,10 @@ class DensityDialog(QDialog):
             engine, matrix, weights, self._data["atoms"], self._data["coords"]
         )
         self._refused_iso = None
+        if not self._cube_reusable(path, digest) and not self._normalised(
+            engine, matrix, title
+        ):
+            return
         worker = CalcWorker(
             DensityEngine(engine, matrix, weights),
             f"{'Spin' if kind == SPIN else 'Electron'} density [{digest}]",
@@ -397,6 +402,23 @@ class DensityDialog(QDialog):
             done()
         else:
             self._run(worker, "Calculating the density...", done)
+
+    def _normalised(self, engine, matrix, title):
+        """Whether every orbital is normalised in the basis; tells the user if not."""
+        norms = orbital_norms(engine, matrix)
+        if np.abs(norms - 1.0).max() < 0.02:
+            return True
+        logging.warning(
+            "Density: orbital norms from %.4f to %.4f", norms.min(), norms.max()
+        )
+        QMessageBox.warning(
+            self,
+            title,
+            "The orbitals are not normalised in the basis set at this structure, so "
+            "the density would be wrong. Semi-empirical methods and some rigid scans "
+            "give such orbitals.",
+        )
+        return False
 
     def _cube_reusable(self, path, digest):
         """Whether *path* already holds this density on the grid asked for."""
@@ -459,7 +481,9 @@ class DensityDialog(QDialog):
     def _map_potential(self, path, source, digest):
         """Compute the potential on the isosurface of the density cube *path*."""
         isovalue = self.spin_iso.value()
-        surface = density_surface(self.parent_dlg.mw, path, isovalue)
+        surface = density_surface(
+            self.parent_dlg.mw, path, isovalue, self._data["coords"]
+        )
         if surface is None:
             # Leaving the field for the message reports the same value again.
             self._refused_iso = isovalue
