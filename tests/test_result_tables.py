@@ -190,6 +190,23 @@ class TestEnergies(unittest.TestCase):
                 self.assertEqual(terms["Bond Energy"], {6: -47.01, 7: -46.99}[version])
                 self.assertTrue(data["eda"]["nocv"])
 
+    def test_open_shell_nocv_keeps_alpha_and_beta_apart(self):
+        tables = gui_harness.load_isolated("result_tables")
+        for version, data in _both("eda_open"):
+            with self.subTest(orca=version):
+                tabs = {t: rows for t, _h, rows in tables.interaction_tabs(data)}
+                rows = {r[0]: r[1:] for r in tabs["NOCV"]}
+                self.assertEqual(len(rows), len(tabs["NOCV"]))
+                alpha, beta = {
+                    6: ("-35.27 -289.81 254.54", "-49.89 -154.74 104.85"),
+                    7: ("-35.39 -291.01 255.62", "-50.05 -153.50 103.45"),
+                }[version]
+                self.assertEqual(rows["Sum alpha"][2:], alpha.split())
+                self.assertEqual(rows["Sum beta"][2:], beta.split())
+                for spin in ("alpha", "beta"):
+                    total = sum(float(rows[f"{k} {spin}"][2]) for k in range(1, 10))
+                    self.assertAlmostEqual(total, float(rows[f"Sum {spin}"][2]), 1)
+
     def test_led(self):
         for version, data in _both("led"):
             with self.subTest(orca=version):

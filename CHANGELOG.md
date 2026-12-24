@@ -8,6 +8,16 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 6.5.1 — 2026-12-25
+
+### Wrong results
+
+- (6.5.0) NOCV table of an open-shell EDA: the alpha and beta channels were listed as one set, and the sum was that of the beta channels only. Both sets are now labelled and have their own sum.
+
+### Verification
+
+- An NH2 + BH3 run was calculated for this fix with ORCA 6.1.1 and 7.0.0. The sums in the table are the printed ones, and the channels of each set add up to them.
+
 ## 6.5.0 — 2026-12-25
 
 The new windows are in the `Analysis` menu. How the numbers were checked is
