@@ -24,6 +24,7 @@ from PySide6.QtGui import QAction, QIcon, QDesktopServices
 from PySide6.QtCore import QSize, Qt, QObject, QEvent, QTimer, QUrl
 from .conformer_analysis import ConformerDialog
 from .curve_analysis import DosDialog, EsdDialog
+from .density_analysis import DensityDialog
 from .fixed_theme import FixedTheme
 from .loading import load_orca_parser
 from .parser import classify_imaginary, irc_trajectory_steps
@@ -407,6 +408,7 @@ class OrcaResultAnalyzerDialog(QDialog):
             ("Bond Analysis", self.show_bond_analysis),
             ("Energy Components", self.show_energy_components),
             (None, None),
+            ("Electron Density / ESP", self.show_density),
             ("Density of States", self.show_dos),
             ("EPR / Mössbauer", self.show_epr),
             ("Spin-Orbit Coupling / NTO", self.show_soc),
@@ -415,7 +417,6 @@ class OrcaResultAnalyzerDialog(QDialog):
             ("Interaction Energy (EDA / LED)", self.show_interaction),
             ("Conformers (GOAT)", self.show_conformers),
         ]
-        self._data_actions = {}
         for label, slot in analysis_items:
             if label is None:
                 analysis_menu.addSeparator()
@@ -423,7 +424,6 @@ class OrcaResultAnalyzerDialog(QDialog):
             act = QAction(label, self)
             act.triggered.connect(slot)
             analysis_menu.addAction(act)
-            self._data_actions[label] = act
 
         # NICS lives in a separate plugin; the entry hides while it is absent.
         analysis_menu.addSeparator()
@@ -888,6 +888,7 @@ class OrcaResultAnalyzerDialog(QDialog):
             "props_dlg",
             "bond_dlg",
             "energy_dlg",
+            "density_dlg",
             "dos_dlg",
             "epr_dlg",
             "soc_dlg",
@@ -1207,24 +1208,9 @@ class OrcaResultAnalyzerDialog(QDialog):
             return
         self._open_directory_path(chosen_dir)
 
-    def _update_data_actions(self, data):
-        """Grey out the menu-only entries this output has no data for."""
-        available = {
-            "Density of States": data.get("orbital_energies"),
-            "EPR / Mössbauer": epr_tabs(data),
-            "Spin-Orbit Coupling / NTO": soc_tabs(data),
-            "Vibronic Spectrum (ESD)": data.get("esd"),
-            "Solvation": data.get("solvation"),
-            "Interaction Energy (EDA / LED)": data.get("eda") or data.get("led"),
-            "Conformers (GOAT)": data.get("conformers"),
-        }
-        for label, found in available.items():
-            self._data_actions[label].setEnabled(bool(found))
-
     def update_button_states(self):
         """Enable/disable each analysis button based on what the parser found."""
         data = self.parser.data
-        self._update_data_actions(data)
 
         # Enable MO button if MO coefficients OR orbital energies exist
         # Strict check: must be non-empty dict or list
@@ -1765,6 +1751,18 @@ class OrcaResultAnalyzerDialog(QDialog):
         self._show_tables(
             "interaction_dlg", "Interaction Energy", interaction_tabs(self.parser.data)
         )
+
+    def show_density(self):
+        """Open the electron density, spin density and electrostatic potential."""
+        if not self.parser.data.get("mo_coeffs"):
+            QMessageBox.information(
+                self,
+                "Electron Density / ESP",
+                "This output has no orbital coefficients. ORCA prints them with "
+                "the keyword LargePrint or with Print[P_MOs] 1 in the output block.",
+            )
+            return
+        self._replace_dialog("density_dlg", DensityDialog(self))
 
     def show_dos(self):
         """Open the density of states of the orbital energies."""

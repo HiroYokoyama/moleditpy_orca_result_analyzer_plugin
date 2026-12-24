@@ -120,6 +120,14 @@ the HCN ⇌ HNC transition state and IRC, triplet O₂, benzene TD-DFT and NMR,
 MOIST/CPCM/MP2 final-energy last-wins checks, `cc-pV5Z` MO orthonormality, and
 pointwise comparison against ORCA 7.0.0 `.cube` files.
 
+`sample_outputs/result_tables/` holds the ORCA 6.1.1 and 7.0.0 runs behind
+`test_result_tables.py`: EPR, spin-orbit coupling, ESD, solvation, EDA, LED and GOAT.
+
+`sample_outputs/orca_tools/` (xz-compressed) holds outputs with what ORCA's own
+programs made of them: cube files of `%plots`, `orca_vpot` and `orca_mapspc`.
+`test_against_orca_tools.py` compares the plugin's densities, potential and
+spectra with them at every point.
+
 See `tests/sample_outputs/NOTICE` for the licensing position on these files —
 they are ORCA output, excluded from this project's LGPL-3.0-or-later licence.
 

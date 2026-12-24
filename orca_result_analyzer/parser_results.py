@@ -99,6 +99,20 @@ class _ResultTablesParsingMixin:
 
     # -- electric properties and rotation ---------------------------------
 
+    def parse_nuclear_charges(self):
+        """Nuclear charges as used, reduced where an ECP replaces the core."""
+        self.data["nuclear_charges"] = []
+        starts = self._headings("CARTESIAN COORDINATES (A.U.)")
+        if not starts:
+            return
+        charges = []
+        for line in self.lines[starts[-1] + 3 :]:
+            m = re.match(r"^\s*\d+\s*[A-Za-z]+:?\s+(\d+\.\d+)\*?\s", line)
+            if not m:
+                break
+            charges.append(float(m.group(1)))
+        self.data["nuclear_charges"] = charges
+
     def parse_electric_properties(self):
         """Rotational constants, quadrupole moment and (hyper)polarizabilities."""
         self.data["rotational_constants"] = None

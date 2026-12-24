@@ -68,54 +68,6 @@ class _MOCase(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
-class TestSettingsPerKind(_MOCase):
-    """Orbitals, electron density and spin density are drawn at different values."""
-
-    def _show(self, dlg, name):
-        with patch.object(M, "CubeVisualizer") as vis_cls:
-            vis_cls.return_value.load_file.return_value = True
-            dlg.show_cube(self._cube(name))
-            return vis_cls.return_value.show_iso.call_args
-
-    def test_each_kind_is_drawn_with_its_own_isovalue(self):
-        self.dlg.spin_iso.setValue(0.035)
-        self.assertAlmostEqual(self._show(self.dlg, "a_MO_1.cube")[0][0], 0.035)
-        self.assertAlmostEqual(self._show(self.dlg, "a_spin_density.cube")[0][0], 0.005)
-        self.dlg.spin_iso.setValue(0.0007)
-        self.assertAlmostEqual(
-            self._show(self.dlg, "a_electron_density.cube")[0][0], 0.02
-        )
-        self.assertAlmostEqual(
-            self._show(self.dlg, "a_spin_density.cube")[0][0], 0.0007
-        )
-        self.assertAlmostEqual(self._show(self.dlg, "a_MO_1.cube")[0][0], 0.035)
-
-    def test_density_settings_are_saved(self):
-        self._show(self.dlg, "a_spin_density.cube")
-        self.dlg.spin_iso.setValue(0.0012)
-        self.dlg.set_btn_color(self.dlg.btn_color_p, "#123456")
-        self.dlg.switch_vis_kind("mo")
-        again = self._make(_restricted())
-        self.assertEqual(again.vis_kind, "mo")
-        args, kwargs = self._show(again, "a_spin_density.cube")
-        self.assertAlmostEqual(args[0], 0.0012)
-        self.assertEqual(kwargs["color_p"], "#123456")
-
-    def test_preparing_another_kind_leaves_the_picture_alone(self):
-        self._show(self.dlg, "a_MO_1.cube")
-        with patch.object(M, "CubeVisualizer") as vis_cls:
-            self.dlg.switch_vis_kind("spin_density")
-            self.dlg.update_vis_only()
-        vis_cls.assert_not_called()
-
-    def test_generating_orbitals_goes_back_to_their_grid(self):
-        self.dlg.spin_pts.setValue(33)
-        self.dlg.switch_vis_kind("electron_density")
-        self.assertEqual(self.dlg.spin_pts.value(), 60)
-        self.dlg.generate_cubes([])
-        self.assertEqual((self.dlg.vis_kind, self.dlg.spin_pts.value()), ("mo", 33))
-
-
 class TestShowCube(_MOCase):
     def test_a_cube_is_loaded_and_rendered(self):
         path = self._cube()

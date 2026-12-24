@@ -2,6 +2,7 @@
 
 - Electron and spin density: every grid point of the cube files that ORCA's %plots
   wrote in the same job.
+- Electrostatic potential: the values of orca_vpot at 1,728 points.
 - Broadened spectra: every point of the curves drawn by orca_mapspc from the same output.
 
 The jobs in sample_outputs/orca_tools (xz-compressed) were run with ORCA 6.1.1 and
@@ -129,6 +130,36 @@ class TestDensityAgainstOrcaCubes(unittest.TestCase):
             for version in (6, 7):
                 with self.subTest(job=name, orca=version):
                     self._compare(name, version, "spindens", unpaired)
+
+    def test_electrostatic_potential_at_the_points_of_orca_vpot(self):
+        esp = gui_harness.load_isolated("esp")
+        for name in ("nh2", "h2co", "oh", "feo", "agcl"):
+            for version in (6, 7):
+                with self.subTest(job=name, orca=version):
+                    label = f"{name}_orca{version}"
+                    data = (parser := _parse(_read(label + ".out"), label)).data
+                    rows, weights = self.density.occupied_orbitals(
+                        data["mo_coeffs"], data["orbital_energies"]
+                    )
+                    charges = data["nuclear_charges"]
+                    self.assertAlmostEqual(sum(charges) - sum(weights), data["charge"])
+                    engine = self._engine(parser)
+                    matrix = np.column_stack(
+                        [self.mo.canonical_mo_coeffs(engine, row) for row in rows]
+                    )
+                    table = np.loadtxt(io.StringIO(_read(label + ".vpot")), skiprows=1)
+                    self.assertEqual(table.shape, (1728, 4))
+                    potential = esp.ElectrostaticPotential(
+                        engine,
+                        matrix,
+                        weights,
+                        charges,
+                        np.array(data["coords"]) / 0.529177249,
+                    )
+                    found = potential.evaluate(table[:, :3])
+                    difference = np.abs(found - table[:, 3])
+                    self.assertLess(difference.max(), 1e-5)
+                    self.assertLess(np.median(difference), 2e-6)
 
     def test_matrix_after_the_orbitals_is_not_a_beta_set(self):
         """LargePrint puts the density matrix there, laid out like orbitals."""
