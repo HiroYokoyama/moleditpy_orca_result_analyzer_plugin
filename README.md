@@ -28,14 +28,22 @@ follows: orbitals as isosurfaces, modes as arrows and animation, steps as geomet
 |---|---|
 | ![Acetone normal mode animated in the 3D view](img/freq.gif) | ![Acetone optimization played back step by step](img/opt.gif) |
 
-**Main window**: a button for each common analysis and the rest in the **Analysis** menu,
-enabled when the output holds the data.
+**Main window**: a button for each common analysis, enabled when the output holds the
+data. The **Analysis** menu has these and the rest.
 
-![MoleditPy with the ORCA Result Analyzer open on a benzene optimization](img/main.png)
+![MoleditPy with the ORCA Result Analyzer and its Analysis menu open on a benzene job](img/main.png)
 
 | Molecular orbitals | Compare MOs |
 |---|---|
 | ![Benzene HOMO](img/mo.png) | ![Benzene HOMO as a surface and LUMO as a wireframe in one view](img/mo_compare.png) |
+
+| Electrostatic potential | Spin density |
+|---|---|
+| ![Electrostatic potential of benzene on the 0.002 density surface](img/esp.png) | ![Spin density of the benzene radical cation](img/spin_density.png) |
+
+| Density of states | VCD spectrum |
+|---|---|
+| ![Density of states of benzene](img/dos.png) | ![VCD spectrum of hydrogen peroxide](img/vcd.png) |
 
 | Frequencies | Atomic charges |
 |---|---|
@@ -49,8 +57,7 @@ enabled when the output holds the data.
 |---|---|
 | ![Benzene 1H stick spectrum with the protons highlighted](img/nmr.png) | ![Gradient and step criteria across the optimization](img/conv_threshold.png) |
 
-All taken with MoleditPy 5.3.2 from the jobs in `tests/sample_outputs`, except the
-convergence-threshold graph.
+All taken from the jobs in `tests/sample_outputs`, except the convergence-threshold graph.
 
 ## Features
 
@@ -76,8 +83,11 @@ convergence-threshold graph.
 - **Atomic charges**: Mulliken, Loewdin, Hirshfeld, Mayer, CHELPG, MBIS, RESP and NBO,
   shown as atom colors and labels in the 3D view; open-shell Mulliken, Loewdin,
   Hirshfeld and MBIS tables also list the atomic spin populations.
-- **Electron and spin density** as isosurfaces, from the MO window. They are computed
-  from the printed orbitals, so they need the same keywords as the orbitals.
+- **Electron density, spin density and electrostatic potential (ESP)** in a window of
+  their own, each with its own isovalue, colors, opacity and grid. The potential is
+  mapped on an isosurface of the electron density, with a choice of color maps and an
+  adjustable range. They are computed from the printed orbitals, so they need the same
+  keywords as the orbitals, and finished results are reused the next time.
 - **Density of states** (total) from the orbital energies, with alpha and beta mirrored.
 - **Dipole moment** as a vector on the structure.
 - **Frequencies**: normal modes with IR intensities, Raman activities and Raman
@@ -122,7 +132,7 @@ Shortcuts: `Ctrl+O` open, `Shift+Ctrl+O` select from directory, `Ctrl+R` reload,
 
 ## Keywords to request from ORCA
 
-Geometries and energies need nothing extra. Orbitals and densities in 3D need the
+Geometries and energies need nothing extra. Orbitals, densities and the ESP need the
 basis set and MO coefficients:
 
 ```text
