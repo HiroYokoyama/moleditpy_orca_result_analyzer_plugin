@@ -307,13 +307,18 @@ def interaction_tabs(data):
     if eda:
         headers = ["Term", "Eh", "kcal/mol"]
         tabs.append(("EDA", headers, _energy_rows(eda["terms"])))
-        rows = [
-            [k + 1, _num(n["negative"]), _num(n["positive"])]
-            + [_num(n[c], 2) for c in ("de", "dt", "dv")]
-            for k, n in enumerate(eda["nocv"])
-        ]
-        if eda["nocv_sum"]:
-            rows.append(["Sum", "", ""] + [_num(v, 2) for v in eda["nocv_sum"]])
+        rows = []
+        for spin in dict.fromkeys(n["spin"] for n in eda["nocv"]):
+            name = f" {spin}" if spin else ""
+            channels = [n for n in eda["nocv"] if n["spin"] == spin]
+            rows += [
+                [f"{k}{name}", _num(n["negative"]), _num(n["positive"])]
+                + [_num(n[c], 2) for c in ("de", "dt", "dv")]
+                for k, n in enumerate(channels, start=1)
+            ]
+            if spin in eda["nocv_sums"]:
+                total = [_num(v, 2) for v in eda["nocv_sums"][spin]]
+                rows.append([f"Sum{name}", "", ""] + total)
         if rows:
             tabs.append(
                 (

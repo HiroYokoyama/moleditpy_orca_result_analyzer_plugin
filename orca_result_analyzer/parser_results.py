@@ -619,12 +619,13 @@ class _ResultTablesParsingMixin:
             self.data["led"] = self._read_led(starts[-1])
 
     def _read_eda(self, start):
-        eda = {"terms": [], "nocv": [], "nocv_sum": None, "fragments": [], "file": ""}
-        section = "terms"
+        eda = {"terms": [], "nocv": [], "nocv_sums": {}, "fragments": [], "file": ""}
+        section, spin = "terms", ""  # an open-shell run has an alpha and a beta table
         term = re.compile(r"^\s+(\S.*?)\s{2,}(" + _FLOAT + r")\s+(" + _FLOAT + r")\s*$")
         for line in self.lines[start + 1 :]:
             if "NOCV analysis" in line and "EDA" not in line:
                 section = "nocv"
+                spin = line.split("analysis", 1)[1].strip().lower()
             elif "Dispersion Decomposition" in line:
                 section = ""
             elif "Fragments and Adduct Final Energies" in line:
@@ -646,11 +647,10 @@ class _ResultTablesParsingMixin:
             elif section == "nocv":
                 values = _floats(line)
                 if "Sum_k" in line and len(values) == 3:
-                    eda["nocv_sum"] = values
+                    eda["nocv_sums"][spin] = values
                 elif len(values) == 5:
-                    eda["nocv"].append(
-                        dict(zip(("negative", "positive", "de", "dt", "dv"), values))
-                    )
+                    channel = zip(("negative", "positive", "de", "dt", "dv"), values)
+                    eda["nocv"].append({"spin": spin, **dict(channel)})
         return eda if eda["terms"] else None
 
     def _read_led(self, start):
