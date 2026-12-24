@@ -12,7 +12,7 @@ version are worth checking.
 
 ### Wrong results
 
-- (6.5.0 to 6.5.2) Spin-orbit corrected spectra of jobs that also print the multipole or semi-classical tables (`DecomposeFosc`, `DoHigherMoments`, `DoFullSemiclassical`): those tables replaced the dipole strengths, and strengths of the other kinds were lost. Only the electric and velocity dipole tables are read now. Redo spectra of such jobs.
+- (6.5.0 to 6.5.2) Spin-orbit corrected spectra of jobs that also print the multipole or semi-classical tables (`DecomposeFosc`, `DoFullSemiclassical`): those tables replaced the dipole strengths, and strengths of the other kinds were lost. Only the electric and velocity dipole tables are read now. Redo spectra of such jobs.
 - (up to 6.5.2) Orbitals of an unfinished optimization were drawn at the last geometry, although ORCA had printed them for the first cycle only. The orbital window now says so when it opens. Redo orbital figures made from such outputs.
 - (6.5.0 to 6.5.2) Density of states: ORCA prints the first 10 virtual orbitals only, unless asked for more, and the curve was drawn as zero above them. It now ends at the last printed level, and the window says how to print all of them. The occupied part was right.
 - (6.5.0 to 6.5.2) Vibronic spectra written with `%esd UNIT NM` or `UNIT EV` were drawn as if the file were in cm⁻¹.
@@ -28,7 +28,8 @@ version are worth checking.
 
 ### Verification
 
-- From reading the code, the outputs in the test suite and the ORCA manual; ORCA was not run for this release. The multipole spin-orbit tables, spectra in nm or eV and resonance Raman files follow the manual, as no real output of these was at hand.
+- The multipole spin-orbit tables, spectrum files in nm and eV, and a resonance Raman spectrum were calculated for this release with ORCA 6.1.1 and 7.0.0. All four dipole strengths of every state equal the printed ones, with and without spin-orbit coupling. The fluorescence band is at the same energy in the files in nm and eV. These outputs are part of the test suite and run in CI.
+- LED of more than two fragments and an ensemble file of another run were tested with modified outputs.
 
 ## 6.5.2 — 2026-12-25
 

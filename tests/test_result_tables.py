@@ -160,6 +160,35 @@ class TestEpr(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertEqual((found[0]["energy_ev"], found[0]["energy_nm"]), (9.0, 137.8))
 
+    def test_multipole_job_of_orca_gives_the_dipole_strengths(self):
+        """DecomposeFosc and DoFullSemiclassical print nine more SOC tables."""
+        for version, data in _both("multipole"):
+            path = os.path.join(FOLDER, f"multipole_orca{version}.out")
+            with open(path, encoding="utf-8") as fh:
+                lines = fh.read().split("\n")
+            for kind, title in (
+                ("osc_len", "ABSORPTION SPECTRUM VIA TRANSITION ELECTRIC"),
+                ("osc_vel", "ABSORPTION SPECTRUM VIA TRANSITION VELOCITY"),
+                ("rot_len", "CD SPECTRUM VIA TRANSITION ELECTRIC"),
+                ("rot_vel", "CD SPECTRUM VIA TRANSITION VELOCITY"),
+            ):
+                for key, start in (
+                    ("soc_states", "SOC CORRECTED " + title),
+                    ("tddft", title),
+                ):
+                    first = next(
+                        i for i, l in enumerate(lines) if l.strip().startswith(start)
+                    )
+                    printed = []
+                    for line in lines[first + 5 :]:
+                        if "->" not in line:
+                            break
+                        printed.append(float(line.split("->")[1].split()[4]))
+                    states = sorted(data[key], key=lambda s: s["energy_cm"])
+                    with self.subTest(orca=version, table=start):
+                        self.assertEqual(len(printed), 12 if key == "soc_states" else 6)
+                        self.assertEqual([s[kind] for s in states], printed)
+
     def test_multipole_tables_do_not_replace_the_dipole_strengths(self):
         """Titles and columns as in the One Photon Spectroscopy chapter of the manual."""
         with open(os.path.join(FOLDER, "phosp_orca7.out"), encoding="utf-8") as fh:
@@ -387,6 +416,28 @@ class TestSpectra(unittest.TestCase):
         rows = [(x, 1.0, 1.0, 0.0) for x in (400.0, 401.0, 402.0)]
         found = self._spectrum(header, rows, "NM")
         np.testing.assert_allclose(found["energy"], [25000.0, 24937.66, 24875.62], 1e-6)
+
+    def test_spectrum_files_of_orca_in_nm_and_ev(self):
+        """The same fluorescence twice; the band is at 29,657 cm-1 in both files."""
+        tables = gui_harness.load_isolated("parser_results")
+        for name in ("fl_NM", "fl_EV"):
+            from_input = _data(name)["esd"]["spectrum"]
+            path = os.path.join(FOLDER, name + ".spectrum")
+            for found in (from_input, tables.read_esd_spectrum(path)):
+                with self.subTest(file=name):
+                    top = int(np.argmax(found["total"]))
+                    self.assertAlmostEqual(found["energy"][top], 29656.635, 2)
+                    self.assertEqual(found["total"][top], 1.242836e7)
+
+    def test_resonance_raman_of_orca(self):
+        """The file has the laser energy in its name; every 16th row is kept here."""
+        esd = _data("rr")["esd"]
+        self.assertEqual(esd["file"], "rr.spectrum.60000")
+        spectrum = esd["spectrum"]
+        self.assertEqual(spectrum["parts"], ["O1", "O2"])
+        self.assertEqual((spectrum["energy"][0], len(spectrum["energy"])), (0.0, 2048))
+        top = int(np.argmax(spectrum["total"]))
+        self.assertAlmostEqual(spectrum["energy"][top], 1896.7, delta=5.0)
 
     def test_raman_orders_are_not_called_franck_condon(self):
         header = "Energy\tTotalSpectrum\tIntensityO1\tIntensityO2"
