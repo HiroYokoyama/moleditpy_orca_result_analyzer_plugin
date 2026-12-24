@@ -22,9 +22,18 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtGui import QAction, QIcon, QDesktopServices
 from PySide6.QtCore import QSize, Qt, QObject, QEvent, QTimer, QUrl
+from .conformer_analysis import ConformerDialog
+from .curve_analysis import DosDialog, EsdDialog
 from .fixed_theme import FixedTheme
 from .loading import load_orca_parser
 from .parser import classify_imaginary, irc_trajectory_steps
+from .result_tables import (
+    ResultTableDialog,
+    epr_tabs,
+    interaction_tabs,
+    soc_tabs,
+    solvation_tabs,
+)
 from .utils import (
     drop_scan_summaries,
     structure_symbols,
@@ -397,7 +406,16 @@ class OrcaResultAnalyzerDialog(QDialog):
             ("Properties", self.show_properties),
             ("Bond Analysis", self.show_bond_analysis),
             ("Energy Components", self.show_energy_components),
+            (None, None),
+            ("Density of States", self.show_dos),
+            ("EPR / Mössbauer", self.show_epr),
+            ("Spin-Orbit Coupling / NTO", self.show_soc),
+            ("Vibronic Spectrum (ESD)", self.show_esd),
+            ("Solvation", self.show_solvation),
+            ("Interaction Energy (EDA / LED)", self.show_interaction),
+            ("Conformers (GOAT)", self.show_conformers),
         ]
+        self._data_actions = {}
         for label, slot in analysis_items:
             if label is None:
                 analysis_menu.addSeparator()
@@ -405,6 +423,7 @@ class OrcaResultAnalyzerDialog(QDialog):
             act = QAction(label, self)
             act.triggered.connect(slot)
             analysis_menu.addAction(act)
+            self._data_actions[label] = act
 
         # NICS lives in a separate plugin; the entry hides while it is absent.
         analysis_menu.addSeparator()
@@ -869,6 +888,13 @@ class OrcaResultAnalyzerDialog(QDialog):
             "props_dlg",
             "bond_dlg",
             "energy_dlg",
+            "dos_dlg",
+            "epr_dlg",
+            "soc_dlg",
+            "esd_dlg",
+            "solvation_dlg",
+            "interaction_dlg",
+            "conformer_dlg",
         ]
         for attr in dialog_attrs:
             if getattr(self, attr, None) is not None:
@@ -1181,9 +1207,24 @@ class OrcaResultAnalyzerDialog(QDialog):
             return
         self._open_directory_path(chosen_dir)
 
+    def _update_data_actions(self, data):
+        """Grey out the menu-only entries this output has no data for."""
+        available = {
+            "Density of States": data.get("orbital_energies"),
+            "EPR / Mössbauer": epr_tabs(data),
+            "Spin-Orbit Coupling / NTO": soc_tabs(data),
+            "Vibronic Spectrum (ESD)": data.get("esd"),
+            "Solvation": data.get("solvation"),
+            "Interaction Energy (EDA / LED)": data.get("eda") or data.get("led"),
+            "Conformers (GOAT)": data.get("conformers"),
+        }
+        for label, found in available.items():
+            self._data_actions[label].setEnabled(bool(found))
+
     def update_button_states(self):
         """Enable/disable each analysis button based on what the parser found."""
         data = self.parser.data
+        self._update_data_actions(data)
 
         # Enable MO button if MO coefficients OR orbital energies exist
         # Strict check: must be non-empty dict or list
@@ -1252,7 +1293,7 @@ class OrcaResultAnalyzerDialog(QDialog):
 
         self.btn_therm.setEnabled(bool(data.get("thermal")))
 
-        has_tddft = bool(data.get("tddft"))
+        has_tddft = bool(data.get("tddft") or data.get("soc_states"))
         self.btn_tddft.setEnabled(has_tddft)
 
         has_dipole = bool(data.get("dipoles"))
@@ -1269,8 +1310,11 @@ class OrcaResultAnalyzerDialog(QDialog):
         self.btn_scf.setEnabled(has_scf)
         self.btn_scf.setToolTip("" if has_scf else "No SCF iteration data found")
 
-    def load_structure_3d(self, fit_camera=False):
-        """Build an RDKit mol from the parsed geometry and draw it in the host's 3D view."""
+    def load_structure_3d(self, fit_camera=False, structure=None):
+        """Build an RDKit mol from the parsed geometry and draw it in the host's 3D view.
+
+        *structure* is an (atoms, coords) pair to draw instead, such as a conformer.
+        """
         # Helper to ensure the 3D structure is (re)drawn.
         #
         # Analysis dialogs redraw the optimized/final molecule on popup so the
@@ -1280,6 +1324,10 @@ class OrcaResultAnalyzerDialog(QDialog):
         # fit_camera=True to frame a freshly loaded molecule.
         atoms = self.parser.data.get("atoms", [])
         coords = self.parser.data.get("coords", [])
+        ghosts = self.parser.data.get("atom_ghost")
+        if structure is not None:
+            atoms, coords = structure
+            ghosts = None
 
         if not atoms or not coords:
             return
@@ -1296,7 +1344,7 @@ class OrcaResultAnalyzerDialog(QDialog):
             mol = Chem.RWMol()  # pylint: disable=no-member
             conf = Chem.Conformer(len(atoms))  # pylint: disable=no-member
 
-            symbols = structure_symbols(atoms, self.parser.data.get("atom_ghost"))
+            symbols = structure_symbols(atoms, ghosts)
             for i, sym in enumerate(symbols):
                 idx = mol.AddAtom(Chem.Atom(sym))  # pylint: disable=no-member
                 x, y, z = coords[i]
@@ -1535,7 +1583,8 @@ class OrcaResultAnalyzerDialog(QDialog):
         """Open the TD-DFT dialog on the parsed excitation energies."""
         self.load_structure_3d()
         excitations, every = tddft_window_states(self.parser.data)
-        if not excitations:
+        soc_states = self.parser.data.get("soc_states") or []
+        if not excitations and not soc_states:
             QMessageBox.warning(
                 self, "No Analysis", "No TDDFT/TDA excitation energies found."
             )
@@ -1544,7 +1593,7 @@ class OrcaResultAnalyzerDialog(QDialog):
         if getattr(self, "tddft_dlg", None) is not None and self.tddft_dlg is not None:
             self.tddft_dlg.close()
 
-        self.tddft_dlg = TDDFTDialog(self, excitations, every)
+        self.tddft_dlg = TDDFTDialog(self, excitations, every, soc_states)
         self.tddft_dlg.show()
 
     def show_dipole(self):
@@ -1674,6 +1723,81 @@ class OrcaResultAnalyzerDialog(QDialog):
                 )
         self.bond_dlg = BondAnalysisDialog(self, data)
         self.bond_dlg.show()
+
+    def _replace_dialog(self, attr, dialog):
+        """Show *dialog* in place of the one *attr* holds."""
+        old = getattr(self, attr, None)
+        if old is not None:
+            try:
+                old.close()
+            except (RuntimeError, AttributeError) as e:
+                logging.warning("Could not close the existing %s: %s", attr, e)
+        setattr(self, attr, dialog)
+        dialog.show()
+
+    def _show_tables(self, attr, title, tabs):
+        """Open *tabs* in a table window, or say that there is no such data."""
+        if not tabs:
+            QMessageBox.information(self, title, "This output has no such data.")
+            return
+        self._replace_dialog(
+            attr, ResultTableDialog(self, title, tabs, self.parser.filename)
+        )
+
+    def show_epr(self):
+        """Open the g-matrix, zero-field splitting, hyperfine and Mössbauer tables."""
+        self._show_tables("epr_dlg", "EPR / Mössbauer", epr_tabs(self.parser.data))
+
+    def show_soc(self):
+        """Open the spin-orbit matrix elements and natural transition orbitals."""
+        self._show_tables(
+            "soc_dlg", "Spin-Orbit Coupling / NTO", soc_tabs(self.parser.data)
+        )
+
+    def show_solvation(self):
+        """Open the implicit-solvation energies."""
+        self._show_tables(
+            "solvation_dlg", "Solvation", solvation_tabs(self.parser.data)
+        )
+
+    def show_interaction(self):
+        """Open the EDA-NOCV and LED tables."""
+        self._show_tables(
+            "interaction_dlg", "Interaction Energy", interaction_tabs(self.parser.data)
+        )
+
+    def show_dos(self):
+        """Open the density of states of the orbital energies."""
+        orbitals = self.parser.data.get("orbital_energies")
+        if not orbitals:
+            QMessageBox.information(
+                self, "Density of States", "This output has no orbital energies."
+            )
+            return
+        self._replace_dialog("dos_dlg", DosDialog(self, orbitals, self.parser.filename))
+
+    def show_esd(self):
+        """Open the vibronic spectrum and rate of an ESD run."""
+        esd = self.parser.data.get("esd")
+        if not esd:
+            QMessageBox.information(
+                self, "Vibronic Spectrum", "This output is not from an ESD run."
+            )
+            return
+        self._replace_dialog("esd_dlg", EsdDialog(self, esd, self.parser.filename))
+
+    def show_conformers(self):
+        """Open the conformer ensemble of a GOAT run."""
+        conformers = self.parser.data.get("conformers")
+        if not conformers:
+            QMessageBox.information(
+                self, "Conformers", "This output is not from a GOAT run."
+            )
+            return
+        self.load_structure_3d()
+        self._replace_dialog(
+            "conformer_dlg", ConformerDialog(self, conformers, self.parser.filename)
+        )
 
     def show_energy_components(self):
         """Open the Energy Components dialog on the parsed post-HF energy terms."""

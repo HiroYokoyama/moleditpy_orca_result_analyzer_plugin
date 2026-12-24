@@ -8,6 +8,24 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 6.5.0 — 2026-12-24
+
+Checked against outputs of ORCA 6.1.1 and 7.0.0 run for this release. The new
+windows are in the `Analysis` menu, greyed out when the output has no such data.
+
+### Added
+
+- Electron density and spin density isosurfaces, in the MO window. They are computed from the printed basis set and orbital coefficients, and refused when an occupied orbital is missing. After MP2 or coupled cluster this is the density of the reference orbitals.
+- Density of states from the orbital energies, with alpha and beta mirrored, adjustable broadening, and PNG and CSV export. It is the total one, not projected on atoms.
+- VCD spectrum in the spectrum window of the frequencies, and a VCD column in the mode table.
+- Spin-orbit corrected states, under `States` in the TD-DFT window. `Spin-Orbit Coupling / NTO` lists the singlet-triplet matrix elements and the natural transition orbitals.
+- `Vibronic Spectrum (ESD)`: absorption, fluorescence and phosphorescence spectra with their Franck-Condon and Herzberg-Teller parts, and the rate constant. The curve is read from ORCA's `.spectrum` file beside the output.
+- `EPR / Mössbauer`: g-matrix, zero-field splitting, hyperfine couplings, electric field gradient, quadrupole splitting, density at the nucleus, and the exchange coupling J of a broken-symmetry job.
+- `Conformers (GOAT)`: energies and Boltzmann populations. Selecting a conformer draws it, when ORCA's `.finalensemble.xyz` lies beside the output.
+- `Interaction Energy (EDA / LED)`: EDA-NOCV terms and channels, and the local energy decomposition.
+- `Solvation`: energy terms and settings of CPCM, SMD and MOIST, and the GSOLV summary of ORCA 7.
+- `Properties` has tabs for the rotational constants, quadrupole moment, static and dynamic polarizability, hyperpolarizability and timings.
+
 ## 6.4.1 — 2026-12-23
 
 ### Wrong results

@@ -8,7 +8,7 @@ import unittest
 HERE = os.path.dirname(__file__)
 FOLDERS = [
     os.path.join(HERE, "sample_outputs", name)
-    for name in ("real_outputs", "job_outputs")
+    for name in ("real_outputs", "job_outputs", "result_tables")
 ]
 TOOL = os.path.join(HERE, "..", "tools", "sanitize_orca_output.py")
 
@@ -62,7 +62,7 @@ class TestFixturePrivacy(unittest.TestCase):
             os.path.join(folder, name)
             for folder in FOLDERS
             for name in sorted(os.listdir(folder))
-            if name.endswith(".out")
+            if name.endswith((".out", ".spectrum", ".xyz"))
         ]
         self.assertGreater(len(paths), 70)
         for path in paths:

@@ -73,7 +73,7 @@ class FreqSpectrumWindow(QWidget):
         self.scaling_a = 1.0
         self.scaling_b = 0.0
 
-        self.setWindowTitle("IR/Raman Spectrum")
+        self.setWindowTitle("Vibrational Spectrum")
         # Ensure it stays on top of the parent window
         self.setWindowFlags(self.windowFlags() | Qt.WindowType.Window)
         self.resize(800, 550)
@@ -169,6 +169,11 @@ class FreqSpectrumWindow(QWidget):
         self.radio_raman = QRadioButton("Raman")
         self.radio_raman.toggled.connect(self.switch_spectrum_type)
         ctrl_layout.addWidget(self.radio_raman)
+
+        self.radio_vcd = QRadioButton("VCD")
+        self.radio_vcd.toggled.connect(self.switch_spectrum_type)
+        ctrl_layout.addWidget(self.radio_vcd)
+        self._refresh_vcd_choice()
 
         layout.addLayout(ctrl_layout)
 
@@ -270,6 +275,14 @@ class FreqSpectrumWindow(QWidget):
         self.toggle_auto_x()  # Initialize state
         self.switch_spectrum_type()
 
+    def _refresh_vcd_choice(self):
+        """Offer VCD only when ORCA printed it for these modes."""
+        found = any("vcd" in f for f in self.frequencies)
+        self.radio_vcd.setEnabled(found)
+        self.radio_vcd.setToolTip("" if found else "No VCD spectrum in this output")
+        if not found and self.radio_vcd.isChecked():
+            self.radio_ir.setChecked(True)
+
     def set_sigma(self, value):
         """Draw each band as a Gaussian of standard deviation *value* (cm-1)."""
         self.spectrum.set_sigma(value * SIGMA_TO_WIDTH)
@@ -283,6 +296,7 @@ class FreqSpectrumWindow(QWidget):
         """Replace the plotted frequency modes and clear any stale selection."""
         self.frequencies = frequencies
         self.spectrum.set_selected_item(None)
+        self._refresh_vcd_choice()
         self.update_data()
 
     def set_scaling_params(self, a, b):
@@ -311,7 +325,7 @@ class FreqSpectrumWindow(QWidget):
         self.spectrum.update()
 
     def switch_spectrum_type(self):
-        """Switch the plotted axis between IR and Raman, resetting axis units and default inversion."""
+        """Switch between IR, Raman and VCD, resetting axis units and default inversion."""
         # Trigger update data to ensure scaling is applied
         is_raman = self.radio_raman.isChecked()
         if is_raman:
@@ -320,6 +334,13 @@ class FreqSpectrumWindow(QWidget):
             self.spectrum.y_unit = "Activity (Å⁴/amu)"
             self.spectrum.stick_extra_columns = [("Depolarization", "raman_depol")]
             # Default Raman: Reversed X (standard), Normal Y
+            self.chk_invert_x.setChecked(True)
+            self.chk_invert_y.setChecked(False)
+        elif self.radio_vcd.isChecked():
+            self.spectrum.y_key = "vcd"
+            self.spectrum.x_unit = "Frequency (cm-1)"
+            self.spectrum.y_unit = "VCD (10⁻⁴⁴ esu² cm²)"
+            self.spectrum.stick_extra_columns = []
             self.chk_invert_x.setChecked(True)
             self.chk_invert_y.setChecked(False)
         else:
@@ -598,7 +619,7 @@ class FrequencyDialog(QDialog):
         list_layout.addWidget(self.tree)
 
         # Spectrum Button
-        btn_spectrum = QPushButton("Open IR/Raman Spectrum...")
+        btn_spectrum = QPushButton("Open Spectrum (IR / Raman / VCD)...")
         btn_spectrum.clicked.connect(self.open_spectrum)
         list_layout.addWidget(btn_spectrum)
 
@@ -818,6 +839,9 @@ class FrequencyDialog(QDialog):
         ]
         if self.has_depol:
             headers.append("Depolarization")
+        self.has_vcd = any("vcd" in f for f in self.frequencies)
+        if self.has_vcd:
+            headers.append("VCD (10⁻⁴⁴ esu² cm²)")
         self.tree.setColumnCount(len(headers))  # labels alone never remove a column
         self.tree.setHeaderLabels(headers)
 
@@ -920,6 +944,9 @@ class FrequencyDialog(QDialog):
             if getattr(self, "has_depol", False):
                 depol = f.get("raman_depol")
                 columns.append("" if depol is None else f"{depol:.4f}")
+            if getattr(self, "has_vcd", False) is True:
+                vcd = f.get("vcd")
+                columns.append("" if vcd is None else f"{vcd:.2f}")
             item = QTreeWidgetItem(columns)
             # Colour imaginary modes red based on the unscaled frequency
             if raw_freq < 0:

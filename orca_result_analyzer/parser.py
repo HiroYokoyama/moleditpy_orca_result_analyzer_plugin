@@ -5,6 +5,7 @@ import re
 from .parser_structure import _StructureParsingMixin, irc_trajectory_steps
 from .parser_electronic import _ElectronicParsingMixin
 from .parser_properties import _PropertyParsingMixin, AU_TO_DEBYE
+from .parser_results import _ResultTablesParsingMixin
 from .parser_spectra import (
     _SpectraParsingMixin,
     IMAGINARY_FREQ_THRESHOLD,
@@ -32,6 +33,7 @@ class OrcaParser(
     _ElectronicParsingMixin,
     _PropertyParsingMixin,
     _SpectraParsingMixin,
+    _ResultTablesParsingMixin,
 ):
     """Parser for ORCA quantum chemistry output files"""
 
@@ -64,6 +66,23 @@ class OrcaParser(
             "version": None,
             "scan_steps": [],
             "all_steps": [],
+            "rotational_constants": None,  # {"cm", "mhz"}
+            "quadrupole": None,
+            "polarizabilities": [],  # One per method, density and frequency
+            "hyperpolarizability": None,  # {"xxx": value, ...}
+            "g_matrices": [],
+            "zero_field_splitting": [],
+            "epr_nuclei": [],  # Hyperfine, EFG and Moessbauer values per nucleus
+            "exchange_coupling": None,  # Broken-symmetry J
+            "socme": [],  # Spin-orbit matrix elements <T|HSO|S>
+            "soc_states": [],  # Spin-orbit corrected spectrum, as "tddft"
+            "nto": [],
+            "solvation": None,
+            "timings": None,
+            "eda": None,  # EDA-NOCV
+            "led": None,  # Local energy decomposition
+            "conformers": None,  # GOAT ensemble
+            "esd": None,  # Excited-state dynamics
             "termination_status": "Running",
             "jobs": [],  # One summary per job; see job_summary
         }
@@ -100,6 +119,15 @@ class OrcaParser(
         ("parse_orca_signs", "Converting orbital sign conventions"),
         ("parse_scf_trace", "Reading SCF convergence"),
         ("parse_scan_results_table", "Reading scan results"),
+        ("parse_electric_properties", "Reading electric properties"),
+        ("parse_epr", "Reading EPR parameters"),
+        ("parse_soc", "Reading spin-orbit coupling"),
+        ("parse_nto", "Reading natural transition orbitals"),
+        ("parse_solvation", "Reading solvation energies"),
+        ("parse_timings", "Reading timings"),
+        ("parse_interaction_energy", "Reading energy decomposition"),
+        ("parse_goat", "Reading conformers"),
+        ("parse_esd", "Reading excited-state dynamics"),
     )
 
     #: ORCA's banner for each job of a compound or ``$new_job`` input,

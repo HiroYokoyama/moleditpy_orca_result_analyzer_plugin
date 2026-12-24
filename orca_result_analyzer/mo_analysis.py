@@ -39,6 +39,7 @@ from .utils import (
     job_suffix,
     notify,
 )
+from .density import DensityEngine, IncompleteOrbitalsError, occupied_orbitals
 from .settings import load_section, save_section
 import logging
 
@@ -363,6 +364,20 @@ class MODialog(QDialog):
         self.btn_compare.clicked.connect(self.show_compare_dialog)
         btn_layout.addWidget(self.btn_compare)
 
+        self.btn_density = QPushButton("Electron Density")
+        self.btn_density.setToolTip(
+            "Density of all occupied orbitals, drawn at the isovalue set above.\n"
+            "After MP2 or coupled cluster it is that of the reference orbitals."
+        )
+        self.btn_density.clicked.connect(self.show_electron_density)
+        self.btn_spin_density = QPushButton("Spin Density")
+        self.btn_spin_density.setToolTip("Alpha minus beta density")
+        self.btn_spin_density.clicked.connect(self.show_spin_density)
+        density_layout = QHBoxLayout()
+        density_layout.addWidget(self.btn_density)
+        density_layout.addWidget(self.btn_spin_density)
+        layout.addLayout(density_layout)
+
         btn_csv = QPushButton("Export CSV")
         btn_csv.clicked.connect(self.export_csv)
         btn_layout.addWidget(btn_csv)
@@ -435,6 +450,12 @@ class MODialog(QDialog):
             # Add index as access key
             for i, mo in enumerate(self.mo_list):
                 mo["_access_key"] = i
+
+        has_coeffs = any(mo.get("coeffs") for mo in self.mo_list)
+        self.btn_density.setEnabled(has_coeffs)
+        self.btn_spin_density.setEnabled(
+            has_coeffs and any(mo.get("spin") == "beta" for mo in self.mo_list)
+        )
 
         # Separate HOMO/LUMO logic for each spin
         spin_mos = {"restricted": [], "alpha": [], "beta": []}
@@ -1076,6 +1097,10 @@ class MODialog(QDialog):
             dense_vec,
             out_path,
         )
+        return self._launch_worker(worker, key)
+
+    def _launch_worker(self, worker, key):
+        """Run *worker*, show its cube and go on with the queue."""
         self._track_worker(worker)
 
         def on_finished(success, res):
@@ -1102,6 +1127,68 @@ class MODialog(QDialog):
         )
         worker.start()
         return True
+
+    def show_electron_density(self, _checked=False):
+        """Isosurface of the electron density of the orbitals listed here."""
+        self._show_density("Electron density", spin_density=False)
+
+    def show_spin_density(self, _checked=False):
+        """Isosurface of the alpha minus beta density."""
+        self._show_density("Spin density", spin_density=True)
+
+    def _show_density(self, label, spin_density):
+        if self._generation_busy():
+            notify(
+                self,
+                "Cube generation already in progress; try again when it finishes.",
+                5000,
+            )
+            return
+        data = self.parent_dlg.parser.data
+        try:
+            rows, weights = occupied_orbitals(
+                data.get("mo_coeffs"), data.get("orbital_energies"), spin_density
+            )
+        except IncompleteOrbitalsError as e:
+            QMessageBox.warning(self, label, str(e))
+            return
+        engine = self.get_engine()
+        if engine is None:
+            return
+        if any(len(row) != engine.n_basis for row in rows):
+            QMessageBox.warning(
+                self,
+                "Basis set mismatch",
+                "The number of coefficients does not match the basis set, so the "
+                "density would be wrong.",
+            )
+            return
+        matrix = np.column_stack([canonical_mo_coeffs(engine, row) for row in rows])
+        name = label.lower().replace(" ", "_")
+        path = self.get_cube_path(name)
+        if path:
+            path = path.replace(f"_MO_{name}.cube", f"_{name}.cube")
+            try:
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+            except OSError as e:
+                logging.warning("MO: could not create the cube directory: %s", e)
+        else:
+            path = os.path.join(tempfile.gettempdir(), f"orca_{name}.cube")
+        self.generation_queue = []
+        self.generation_silent = False
+        self._ensure_progress_dialog(f"Generating {label.lower()}...")
+        # Always computed anew, so a changed grid or margin takes effect.
+        worker = CalcWorker(
+            DensityEngine(engine, matrix, weights),
+            label,
+            self.spin_pts.value(),
+            self.spin_margin.value(),
+            data["atoms"],
+            data["coords"],
+            matrix,
+            path,
+        )
+        self._launch_worker(worker, None)
 
     def _generate_batch_mos(self, keys):
         """Prepare *keys* and compute uncached orbitals in parallel via BatchCalcWorker."""

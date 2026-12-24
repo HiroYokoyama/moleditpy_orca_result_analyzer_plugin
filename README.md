@@ -28,7 +28,8 @@ follows: orbitals as isosurfaces, modes as arrows and animation, steps as geomet
 |---|---|
 | ![Acetone normal mode animated in the 3D view](img/freq.gif) | ![Acetone optimization played back step by step](img/opt.gif) |
 
-**Main window**: one button per analysis, enabled when the output holds the data.
+**Main window**: a button for each common analysis and the rest in the **Analysis** menu,
+enabled when the output holds the data.
 
 ![MoleditPy with the ORCA Result Analyzer open on a benzene optimization](img/main.png)
 
@@ -75,14 +76,29 @@ convergence-threshold graph.
 - **Atomic charges**: Mulliken, Loewdin, Hirshfeld, Mayer, CHELPG, MBIS, RESP and NBO,
   shown as atom colors and labels in the 3D view; open-shell Mulliken, Loewdin,
   Hirshfeld and MBIS tables also list the atomic spin populations.
+- **Electron and spin density** as isosurfaces, from the MO window. They are computed
+  from the printed orbitals, so they need the same keywords as the orbitals.
+- **Density of states** (total) from the orbital energies, with alpha and beta mirrored.
 - **Dipole moment** as a vector on the structure.
 - **Frequencies**: normal modes with IR intensities, Raman activities and Raman
   depolarization ratios (when ORCA prints them), animated with displacement vectors;
-  stick and broadened IR/Raman spectra (the Raman stick CSV carries the
+  stick and broadened IR/Raman/VCD spectra (the Raman stick CSV carries the
   depolarization ratios); GIF export.
 - **Thermochemistry**: electronic energy, ZPE, enthalpy and Gibbs energy, with optional
   vibrational, rotational and translational contributions, in Eh, kcal/mol, kJ/mol or eV.
-- **TD-DFT**: excited states with simulated absorption and CD spectra.
+- **TD-DFT**: excited states with simulated absorption and CD spectra, also of the
+  spin-orbit corrected states; spin-orbit matrix elements and natural transition
+  orbitals as tables.
+- **Vibronic spectra (ESD)**: absorption, fluorescence and phosphorescence with their
+  Franck-Condon and Herzberg-Teller parts, and the rate constant. The curve is read
+  from the `.spectrum` file beside the output.
+- **EPR and Mössbauer**: g-matrix, zero-field splitting, hyperfine couplings, electric
+  field gradient, quadrupole splitting, density at the nucleus and exchange coupling J.
+  The isomer shift is not computed, as it needs a calibration for the method used.
+- **Conformers (GOAT)**: energies and Boltzmann populations; selecting a conformer draws
+  it when the `.finalensemble.xyz` file lies beside the output.
+- **Interaction energies**: EDA-NOCV and local energy decomposition (LED).
+- **Solvation**: energy terms and settings of CPCM, SMD and MOIST, and the GSOLV summary.
 - **NMR**: shieldings as stick spectra per nucleus against TMS, CDCl3, DMSO-d6 or custom
   references, J-coupling multiplets when ORCA prints the couplings (needs `nmrsim`;
   the table's J column keeps ORCA's sign, the multiplets use |J|),
@@ -90,7 +106,8 @@ convergence-threshold graph.
 - **Bond analysis**: Mayer bond orders, NBO orbitals with hybridization, and E(2)
   donor-acceptor energies; selecting a row highlights its atoms.
 - **Post-HF energies and properties**: reference, MP2/CCSD correlation and (T) energies,
-  <S**2>, dispersion corrections.
+  <S**2>, dispersion corrections, rotational constants, quadrupole moment,
+  polarizability, hyperpolarizability and timings.
 - **NICS** (optional): **Analysis > NICS Analysis...** passes the open file to the
   ORCA NICS Analyzer plugin when it is installed.
 
@@ -105,8 +122,8 @@ Shortcuts: `Ctrl+O` open, `Shift+Ctrl+O` select from directory, `Ctrl+R` reload,
 
 ## Keywords to request from ORCA
 
-Geometries and energies need nothing extra. Orbitals in 3D need the basis set and
-MO coefficients:
+Geometries and energies need nothing extra. Orbitals and densities in 3D need the
+basis set and MO coefficients:
 
 ```text
 %output

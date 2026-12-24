@@ -38,6 +38,12 @@
    "sum": 0.0,
    "text": 982611087
   },
+  "exchange_coupling": {
+   "abs_sum": 730.57,
+   "entries": 4,
+   "sum": -730.57,
+   "text": 2147142358
+  },
   "jobs": {
    "abs_sum": 86.286208,
    "entries": 1,
@@ -62,6 +68,12 @@
    "entries": 38,
    "sum": -449.776372,
    "text": 1768599352
+  },
+  "rotational_constants": {
+   "abs_sum": 191862.816893,
+   "entries": 2,
+   "sum": 191862.816893,
+   "text": 1816571441
   },
   "scf_energy": -78.27550218104,
   "scf_traces": {
@@ -124,6 +136,12 @@
    "sum": 0.0,
    "text": 982611087
   },
+  "exchange_coupling": {
+   "abs_sum": 730.57,
+   "entries": 4,
+   "sum": -730.57,
+   "text": 2147142358
+  },
   "jobs": {
    "abs_sum": 86.286208,
    "entries": 1,
@@ -148,6 +166,12 @@
    "entries": 38,
    "sum": -449.776372,
    "text": 1768599352
+  },
+  "rotational_constants": {
+   "abs_sum": 191862.816893,
+   "entries": 2,
+   "sum": 191862.816893,
+   "text": 1816571441
   },
   "scf_energy": -78.275502182863,
   "scf_traces": {
@@ -226,7 +250,7 @@
    "abs_sum": 26516.533072,
    "entries": 3,
    "sum": 26492.016042,
-   "text": 637613156
+   "text": 3919789887
   },
   "gradients": {
    "abs_sum": 3.000226,
@@ -258,6 +282,12 @@
    "entries": 16,
    "sum": -80.2486,
    "text": 2008045999
+  },
+  "rotational_constants": {
+   "abs_sum": 1498073.750942,
+   "entries": 2,
+   "sum": 1498073.750942,
+   "text": 1816571441
   },
   "scan_steps": {
    "abs_sum": 421.955495,
@@ -336,7 +366,7 @@
    "abs_sum": 26516.443094,
    "entries": 3,
    "sum": 26492.041712,
-   "text": 637613156
+   "text": 3919789887
   },
   "gradients": {
    "abs_sum": 3.000226,
@@ -368,6 +398,12 @@
    "entries": 16,
    "sum": -80.2486,
    "text": 2008045999
+  },
+  "rotational_constants": {
+   "abs_sum": 1498073.714418,
+   "entries": 2,
+   "sum": 1498073.714418,
+   "text": 1816571441
   },
   "scan_steps": {
    "abs_sum": 421.955498,
@@ -455,6 +491,12 @@
    "sum": 1917.604214,
    "text": 1944880417
   },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
+  },
   "scf_energy": -113.956523665943,
   "tddft": {
    "abs_sum": 117956.107149,
@@ -528,6 +570,12 @@
    "entries": 38,
    "sum": 1917.80467,
    "text": 1944880417
+  },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
   },
   "scf_energy": -113.701789509378,
   "tddft": {
@@ -603,6 +651,12 @@
    "sum": 1917.80467,
    "text": 1944880417
   },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
+  },
   "scf_energy": -113.701789509378,
   "tddft": {
    "abs_sum": 61173.570941,
@@ -676,6 +730,12 @@
    "entries": 38,
    "sum": 1886.190382,
    "text": 4049527000
+  },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
   },
   "scf_energy": -113.895245503634,
   "tddft": {
@@ -751,7 +811,19 @@
    "sum": 1886.190382,
    "text": 4049527000
   },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
+  },
   "scf_energy": -113.804904701247,
+  "soc_states": {
+   "abs_sum": 529888.66996,
+   "entries": 11,
+   "sum": 529888.66996,
+   "text": 2876077486
+  },
   "tddft": {
    "abs_sum": 246150.964562,
    "entries": 5,
@@ -825,7 +897,19 @@
    "sum": 1886.190382,
    "text": 4049527000
   },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
+  },
   "scf_energy": -113.804904701247,
+  "soc_states": {
+   "abs_sum": 529888.66996,
+   "entries": 11,
+   "sum": 529888.66996,
+   "text": 2876077486
+  },
   "tddft": {
    "abs_sum": 246150.964562,
    "entries": 5,
@@ -904,6 +988,12 @@
    "entries": 16,
    "sum": -79.975212,
    "text": 2008045999
+  },
+  "rotational_constants": {
+   "abs_sum": 1506188.467443,
+   "entries": 2,
+   "sum": 1506188.467443,
+   "text": 1816571441
   },
   "scan_steps": {
    "abs_sum": 409.34657,
@@ -991,6 +1081,12 @@
    "sum": -79.975212,
    "text": 2008045999
   },
+  "rotational_constants": {
+   "abs_sum": 1506188.378672,
+   "entries": 2,
+   "sum": 1506188.378672,
+   "text": 1816571441
+  },
   "scan_steps": {
    "abs_sum": 409.346569,
    "entries": 5,
@@ -1077,6 +1173,12 @@
    "sum": -496.276028,
    "text": 2388287661
   },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
+  },
   "scf_energy": -114.119410700385,
   "scf_traces": {
    "abs_sum": 1192.622181,
@@ -1157,6 +1259,12 @@
    "sum": -496.276028,
    "text": 2388287661
   },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
+  },
   "scf_energy": -114.119410700385,
   "scf_traces": {
    "abs_sum": 1192.622181,
@@ -1222,7 +1330,7 @@
    "abs_sum": 2294.491318,
    "entries": 1,
    "sum": 2294.453898,
-   "text": 3019149478
+   "text": 402921560
   },
   "gradients": {
    "abs_sum": 1.000011,
@@ -1254,6 +1362,12 @@
    "entries": 24,
    "sum": -229.393394,
    "text": 2599168544
+  },
+  "rotational_constants": {
+   "abs_sum": 382632.011018,
+   "entries": 2,
+   "sum": 382632.011018,
+   "text": 1816571441
   },
   "scan_steps": {
    "abs_sum": 1212.681494,
@@ -1332,7 +1446,7 @@
    "abs_sum": 2294.491318,
    "entries": 1,
    "sum": 2294.453898,
-   "text": 3019149478
+   "text": 402921560
   },
   "gradients": {
    "abs_sum": 1.000011,
@@ -1364,6 +1478,12 @@
    "entries": 24,
    "sum": -229.393394,
    "text": 2599168544
+  },
+  "rotational_constants": {
+   "abs_sum": 382632.021684,
+   "entries": 2,
+   "sum": 382632.021684,
+   "text": 1816571441
   },
   "scan_steps": {
    "abs_sum": 1212.681494,
@@ -1457,6 +1577,12 @@
    "sum": -496.276028,
    "text": 2388287661
   },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
+  },
   "scf_energy": -113.956902283567,
   "scf_traces": {
    "abs_sum": 1192.622181,
@@ -1543,6 +1669,12 @@
    "sum": -496.276028,
    "text": 2388287661
   },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
+  },
   "scf_energy": -113.956902283567,
   "scf_traces": {
    "abs_sum": 1192.622181,
@@ -1614,7 +1746,7 @@
    "abs_sum": 3784.392641,
    "entries": 1,
    "sum": 3784.131717,
-   "text": 3019149478
+   "text": 402921560
   },
   "gradients": {
    "abs_sum": 1.000047,
@@ -1647,6 +1779,12 @@
    "sum": 150.28617,
    "text": 2008045999
   },
+  "rotational_constants": {
+   "abs_sum": 1113722.286674,
+   "entries": 2,
+   "sum": 1113722.286674,
+   "text": 1816571441
+  },
   "scan_steps": {
    "abs_sum": 319.993209,
    "entries": 4,
@@ -1659,6 +1797,12 @@
    "entries": 4,
    "sum": -1643.231867,
    "text": 166676464
+  },
+  "solvation": {
+   "abs_sum": 0.144777,
+   "entries": 4,
+   "sum": -0.144762,
+   "text": 3324145975
   },
   "termination_status": "Terminated normally",
   "thermal": {
@@ -1724,7 +1868,7 @@
    "abs_sum": 3784.392641,
    "entries": 1,
    "sum": 3784.131717,
-   "text": 3019149478
+   "text": 402921560
   },
   "gradients": {
    "abs_sum": 1.000047,
@@ -1757,6 +1901,12 @@
    "sum": 150.28617,
    "text": 2008045999
   },
+  "rotational_constants": {
+   "abs_sum": 1113722.314326,
+   "entries": 2,
+   "sum": 1113722.314326,
+   "text": 1816571441
+  },
   "scan_steps": {
    "abs_sum": 319.993209,
    "entries": 4,
@@ -1769,6 +1919,12 @@
    "entries": 4,
    "sum": -1643.231867,
    "text": 166676464
+  },
+  "solvation": {
+   "abs_sum": 0.144777,
+   "entries": 4,
+   "sum": -0.144762,
+   "text": 3324145975
   },
   "termination_status": "Terminated normally",
   "thermal": {
@@ -1854,6 +2010,12 @@
    "entries": 16,
    "sum": -155.949164,
    "text": 2008045999
+  },
+  "rotational_constants": {
+   "abs_sum": 1543122.262493,
+   "entries": 2,
+   "sum": 1543122.262493,
+   "text": 1816571441
   },
   "scf_energy": -76.32509343189,
   "scf_traces": {
@@ -1941,6 +2103,12 @@
    "sum": -155.949164,
    "text": 2008045999
   },
+  "rotational_constants": {
+   "abs_sum": 1543122.262493,
+   "entries": 2,
+   "sum": 1543122.262493,
+   "text": 1816571441
+  },
   "scf_energy": -76.325093431733,
   "scf_traces": {
    "abs_sum": 646.404679,
@@ -2006,7 +2174,7 @@
    "abs_sum": 9684.015464,
    "entries": 1,
    "sum": 9673.665116,
-   "text": 3849425390
+   "text": 3743229837
   },
   "jobs": {
    "abs_sum": 683.053877,
@@ -2032,6 +2200,12 @@
    "entries": 16,
    "sum": -76.154512,
    "text": 2008045999
+  },
+  "rotational_constants": {
+   "abs_sum": 1504817.823271,
+   "entries": 2,
+   "sum": 1504817.823271,
+   "text": 1816571441
   },
   "scan_steps": {
    "abs_sum": 408.6941,
@@ -2110,7 +2284,7 @@
    "abs_sum": 9684.015464,
    "entries": 1,
    "sum": 9673.665116,
-   "text": 3849425390
+   "text": 3743229837
   },
   "jobs": {
    "abs_sum": 683.053877,
@@ -2136,6 +2310,12 @@
    "entries": 16,
    "sum": -76.154512,
    "text": 2008045999
+  },
+  "rotational_constants": {
+   "abs_sum": 1504817.823271,
+   "entries": 2,
+   "sum": 1504817.823271,
+   "text": 1816571441
   },
   "scan_steps": {
    "abs_sum": 408.6941,
@@ -2235,6 +2415,12 @@
    "sum": -646.761902,
    "text": 3453774312
   },
+  "rotational_constants": {
+   "abs_sum": 1543122.262493,
+   "entries": 2,
+   "sum": 1543122.262493,
+   "text": 1816571441
+  },
   "scf_energy": -75.868610581603,
   "scf_traces": {
    "abs_sum": 727.606847,
@@ -2326,6 +2512,12 @@
    "entries": 31,
    "sum": -646.761902,
    "text": 3453774312
+  },
+  "rotational_constants": {
+   "abs_sum": 1543122.262493,
+   "entries": 2,
+   "sum": 1543122.262493,
+   "text": 1816571441
   },
   "scf_energy": -75.868610580271,
   "scf_traces": {
@@ -2711,6 +2903,12 @@
    "sum": 64.040178,
    "text": 3453774312
   },
+  "rotational_constants": {
+   "abs_sum": 701885.982078,
+   "entries": 2,
+   "sum": 701885.982078,
+   "text": 1816571441
+  },
   "scan_steps": {
    "abs_sum": 314.727358,
    "entries": 6,
@@ -2845,6 +3043,12 @@
    "sum": 65.512288,
    "text": 3453774312
   },
+  "rotational_constants": {
+   "abs_sum": 717756.660673,
+   "entries": 2,
+   "sum": 717756.660673,
+   "text": 1816571441
+  },
   "scf_energy": -39.776896610069,
   "scf_traces": {
    "abs_sum": 354.139175,
@@ -2973,6 +3177,12 @@
    "sum": 65.512288,
    "text": 3453774312
   },
+  "rotational_constants": {
+   "abs_sum": 717756.660673,
+   "entries": 2,
+   "sum": 717756.660673,
+   "text": 1816571441
+  },
   "scf_energy": -39.77689661023,
   "scf_traces": {
    "abs_sum": 354.139175,
@@ -3047,11 +3257,23 @@
    "text": 2388287661
   },
   "mult": 1,
+  "nto": {
+   "abs_sum": 30.543221,
+   "entries": 3,
+   "sum": 30.543221,
+   "text": 3929869622
+  },
   "orbital_energies": {
    "abs_sum": 1465.899932,
    "entries": 19,
    "sum": -448.165348,
    "text": 2388287661
+  },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
   },
   "scf_energy": -114.206815567594,
   "scf_traces": {
@@ -3127,11 +3349,23 @@
    "text": 2388287661
   },
   "mult": 1,
+  "nto": {
+   "abs_sum": 30.543221,
+   "entries": 3,
+   "sum": 30.543221,
+   "text": 3929869622
+  },
   "orbital_energies": {
    "abs_sum": 1465.899932,
    "entries": 19,
    "sum": -448.165348,
    "text": 2388287661
+  },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
   },
   "scf_energy": -114.206815564515,
   "scf_traces": {
@@ -3212,6 +3446,12 @@
    "entries": 28,
    "sum": 626.060046,
    "text": 889203920
+  },
+  "rotational_constants": {
+   "abs_sum": 86303.443556,
+   "entries": 2,
+   "sum": 86303.443556,
+   "text": 1816571441
   },
   "scf_energy": -149.735868615933,
   "tddft": {
@@ -3387,6 +3627,12 @@
    "sum": -1137.838004,
    "text": 1436582252
   },
+  "rotational_constants": {
+   "abs_sum": 329623.231556,
+   "entries": 2,
+   "sum": 329623.231556,
+   "text": 1816571441
+  },
   "scan_steps": {
    "abs_sum": 12858.851572,
    "entries": 46,
@@ -3480,6 +3726,12 @@
    "entries": 12,
    "sum": -1137.838004,
    "text": 1436582252
+  },
+  "rotational_constants": {
+   "abs_sum": 329623.231556,
+   "entries": 2,
+   "sum": 329623.231556,
+   "text": 1816571441
   },
   "scan_steps": {
    "abs_sum": 12858.851572,
@@ -3575,6 +3827,12 @@
    "sum": -1137.72388,
    "text": 1436582252
   },
+  "rotational_constants": {
+   "abs_sum": 340071.273414,
+   "entries": 2,
+   "sum": 340071.273414,
+   "text": 1816571441
+  },
   "scan_steps": {
    "abs_sum": 15211.222704,
    "entries": 40,
@@ -3668,6 +3926,12 @@
    "sum": -1137.457776,
    "text": 1436582252
   },
+  "rotational_constants": {
+   "abs_sum": 355430.031473,
+   "entries": 2,
+   "sum": 355430.031473,
+   "text": 1816571441
+  },
   "scan_steps": {
    "abs_sum": 984.74546,
    "entries": 6,
@@ -3760,6 +4024,12 @@
    "entries": 12,
    "sum": -1137.457776,
    "text": 1436582252
+  },
+  "rotational_constants": {
+   "abs_sum": 355430.031473,
+   "entries": 2,
+   "sum": 355430.031473,
+   "text": 1816571441
   },
   "scan_steps": {
    "abs_sum": 984.74546,
@@ -4149,6 +4419,12 @@
    "sum": 119.437126,
    "text": 359643523
   },
+  "rotational_constants": {
+   "abs_sum": 2388027.377322,
+   "entries": 2,
+   "sum": 2388027.377322,
+   "text": 1816571441
+  },
   "scan_steps": {
    "abs_sum": 287.205287,
    "entries": 6,
@@ -4241,6 +4517,12 @@
    "sum": -1046.565678,
    "text": 2087540066
   },
+  "rotational_constants": {
+   "abs_sum": 102337.820896,
+   "entries": 2,
+   "sum": 102337.820896,
+   "text": 1816571441
+  },
   "scf_energy": -129.712564363649,
   "scf_traces": {
    "abs_sum": 1631.971843,
@@ -4327,6 +4609,12 @@
    "sum": -487.725104,
    "text": 3372301699
   },
+  "rotational_constants": {
+   "abs_sum": 191862.816893,
+   "entries": 2,
+   "sum": 191862.816893,
+   "text": 1816571441
+  },
   "scf_energy": -78.349334444442,
   "scf_traces": {
    "abs_sum": 750.283528,
@@ -4412,6 +4700,12 @@
    "entries": 38,
    "sum": -487.725104,
    "text": 3372301699
+  },
+  "rotational_constants": {
+   "abs_sum": 191862.816893,
+   "entries": 2,
+   "sum": 191862.816893,
+   "text": 1816571441
   },
   "scf_energy": -78.349334441392,
   "scf_traces": {
@@ -4513,6 +4807,12 @@
    "sum": -1137.838118,
    "text": 1436582252
   },
+  "rotational_constants": {
+   "abs_sum": 329624.431597,
+   "entries": 2,
+   "sum": 329624.431597,
+   "text": 1816571441
+  },
   "scan_steps": {
    "abs_sum": 4986.434911,
    "entries": 18,
@@ -4593,12 +4893,30 @@
    "sum": -448.165348,
    "text": 2388287661
   },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
+  },
   "scf_energy": -114.233652884112,
   "scf_traces": {
    "abs_sum": 950.69101,
    "entries": 1,
    "sum": -878.69101,
    "text": 2135995385
+  },
+  "soc_states": {
+   "abs_sum": 584501.405006,
+   "entries": 12,
+   "sum": 584501.405006,
+   "text": 2024079452
+  },
+  "socme": {
+   "abs_sum": 466.98,
+   "entries": 12,
+   "sum": 247.24,
+   "text": 299461199
   },
   "tddft": {
    "abs_sum": 311089.722799,
@@ -4673,12 +4991,30 @@
    "sum": -448.165348,
    "text": 2388287661
   },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
+  },
   "scf_energy": -114.233652878507,
   "scf_traces": {
    "abs_sum": 950.69101,
    "entries": 1,
    "sum": -878.69101,
    "text": 2135995385
+  },
+  "soc_states": {
+   "abs_sum": 584501.405027,
+   "entries": 12,
+   "sum": 584501.404987,
+   "text": 2024079452
+  },
+  "socme": {
+   "abs_sum": 469.18,
+   "entries": 12,
+   "sum": 267.72,
+   "text": 299461199
   },
   "tddft": {
    "abs_sum": 311089.72282,
@@ -4758,6 +5094,12 @@
    "entries": 19,
    "sum": -496.276028,
    "text": 2388287661
+  },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
   },
   "scf_energy": -113.959056002993,
   "scf_traces": {
@@ -4845,6 +5187,12 @@
    "sum": -496.276028,
    "text": 2388287661
   },
+  "rotational_constants": {
+   "abs_sum": 358508.862096,
+   "entries": 2,
+   "sum": 358508.862096,
+   "text": 1816571441
+  },
   "scf_energy": -113.959056002993,
   "scf_traces": {
    "abs_sum": 1192.622181,
@@ -4916,7 +5264,7 @@
    "abs_sum": 12099.929636,
    "entries": 2,
    "sum": 7574.7045,
-   "text": 110821950
+   "text": 2519592
   },
   "gradients": {
    "abs_sum": 3.000713,
@@ -4948,6 +5296,12 @@
    "entries": 18,
    "sum": -340.205894,
    "text": 1517161991
+  },
+  "rotational_constants": {
+   "abs_sum": 509571.582779,
+   "entries": 2,
+   "sum": 509571.582779,
+   "text": 1816571441
   },
   "scan_steps": {
    "abs_sum": 299.751907,
@@ -5026,7 +5380,7 @@
    "abs_sum": 12099.929628,
    "entries": 2,
    "sum": 7573.424136,
-   "text": 110821950
+   "text": 2519592
   },
   "gradients": {
    "abs_sum": 3.000713,
@@ -5058,6 +5412,12 @@
    "entries": 18,
    "sum": -340.205894,
    "text": 1517161991
+  },
+  "rotational_constants": {
+   "abs_sum": 509571.567104,
+   "entries": 2,
+   "sum": 509571.567104,
+   "text": 1816571441
   },
   "scan_steps": {
    "abs_sum": 299.751905,
@@ -5130,7 +5490,7 @@
    "abs_sum": 6009.897497,
    "entries": 1,
    "sum": 3759.326205,
-   "text": 1643581702
+   "text": 2181288936
   },
   "gradients": {
    "abs_sum": 3.000177,
@@ -5159,6 +5519,12 @@
    "entries": 18,
    "sum": -340.204814,
    "text": 1517161991
+  },
+  "rotational_constants": {
+   "abs_sum": 509553.39266,
+   "entries": 2,
+   "sum": 509553.39266,
+   "text": 1816571441
   },
   "scan_steps": {
    "abs_sum": 1974.534088,
@@ -5231,7 +5597,7 @@
    "abs_sum": 6009.897476,
    "entries": 1,
    "sum": 3760.208622,
-   "text": 1643581702
+   "text": 2181288936
   },
   "gradients": {
    "abs_sum": 3.000177,
@@ -5260,6 +5626,12 @@
    "entries": 18,
    "sum": -340.204814,
    "text": 1517161991
+  },
+  "rotational_constants": {
+   "abs_sum": 509553.166826,
+   "entries": 2,
+   "sum": 509553.166826,
+   "text": 1816571441
   },
   "scan_steps": {
    "abs_sum": 1974.534087,
@@ -5347,6 +5719,12 @@
    "sum": 65.512288,
    "text": 3453774312
   },
+  "rotational_constants": {
+   "abs_sum": 717756.660673,
+   "entries": 2,
+   "sum": 717756.660673,
+   "text": 1816571441
+  },
   "scf_energy": -39.776896610069,
   "scf_traces": {
    "abs_sum": 354.139175,
@@ -5426,6 +5804,12 @@
    "entries": 31,
    "sum": 65.512288,
    "text": 3453774312
+  },
+  "rotational_constants": {
+   "abs_sum": 717756.660673,
+   "entries": 2,
+   "sum": 717756.660673,
+   "text": 1816571441
   },
   "scf_energy": -39.77689661023,
   "scf_traces": {
@@ -5519,6 +5903,12 @@
    "sum": -1208.279014,
    "text": 3372301699
   },
+  "rotational_constants": {
+   "abs_sum": 86303.443556,
+   "entries": 2,
+   "sum": 86303.443556,
+   "text": 1816571441
+  },
   "scf_energy": -150.144784758857,
   "scf_traces": {
    "abs_sum": 1237.132387,
@@ -5611,6 +6001,12 @@
    "sum": -1208.279014,
    "text": 3372301699
   },
+  "rotational_constants": {
+   "abs_sum": 86303.443556,
+   "entries": 2,
+   "sum": 86303.443556,
+   "text": 1816571441
+  },
   "scf_energy": -150.144784758849,
   "scf_traces": {
    "abs_sum": 1237.132387,
@@ -5690,6 +6086,12 @@
    "entries": 31,
    "sum": 65.512288,
    "text": 3453774312
+  },
+  "rotational_constants": {
+   "abs_sum": 717756.660673,
+   "entries": 2,
+   "sum": 717756.660673,
+   "text": 1816571441
   },
   "scf_energy": -39.522940135707,
   "scf_traces": {
@@ -5777,6 +6179,12 @@
    "sum": 65.512288,
    "text": 3453774312
   },
+  "rotational_constants": {
+   "abs_sum": 717756.660673,
+   "entries": 2,
+   "sum": 717756.660673,
+   "text": 1816571441
+  },
   "scf_energy": -39.522940136528,
   "scf_traces": {
    "abs_sum": 354.139175,
@@ -5848,7 +6256,7 @@
    "abs_sum": 11743.707186,
    "entries": 1,
    "sum": 11724.31007,
-   "text": 123253863
+   "text": 2796041414
   },
   "gradients": {
    "abs_sum": 6.00048,
@@ -5863,6 +6271,12 @@
    "text": 1691043451
   },
   "mult": 1,
+  "rotational_constants": {
+   "abs_sum": 12.20009,
+   "entries": 1,
+   "sum": 12.20009,
+   "text": 1007302526
+  },
   "scan_steps": {
    "abs_sum": 125.815263,
    "entries": 6,
@@ -5928,7 +6342,7 @@
    "abs_sum": 11592.69272,
    "entries": 1,
    "sum": 11574.71299,
-   "text": 123253863
+   "text": 2796041414
   },
   "gradients": {
    "abs_sum": 6.00048,
@@ -5943,6 +6357,12 @@
    "text": 1691043451
   },
   "mult": 1,
+  "rotational_constants": {
+   "abs_sum": 12.200091,
+   "entries": 1,
+   "sum": 12.200091,
+   "text": 1007302526
+  },
   "scan_steps": {
    "abs_sum": 125.815262,
    "entries": 6,
