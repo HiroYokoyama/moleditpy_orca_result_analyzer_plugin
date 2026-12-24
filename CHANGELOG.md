@@ -10,12 +10,12 @@ version are worth checking.
 
 ## 6.5.0 — 2026-12-24
 
-Checked against outputs of ORCA 6.1.1 and 7.0.0 run for this release. The new
-windows are in the `Analysis` menu, greyed out when the output has no such data.
+The new windows are in the `Analysis` menu, greyed out when the output has no
+such data. How the numbers were checked is described under Verification.
 
 ### Added
 
-- Electron density and spin density isosurfaces, in the MO window. They are computed from the printed basis set and orbital coefficients, and refused when an occupied orbital is missing. After MP2 or coupled cluster this is the density of the reference orbitals.
+- Electron density and spin density isosurfaces, in the MO window. They are computed from the printed basis set and orbital coefficients, and refused when an occupied orbital is missing. `Settings for` keeps isovalue, colors, opacity and grid separately for orbitals, electron density and spin density, and saves them. After MP2 or coupled cluster this is the density of the reference orbitals.
 - Density of states from the orbital energies, with alpha and beta mirrored, adjustable broadening, and PNG and CSV export. It is the total one, not projected on atoms.
 - VCD spectrum in the spectrum window of the frequencies, and a VCD column in the mode table.
 - Spin-orbit corrected states, under `States` in the TD-DFT window. `Spin-Orbit Coupling / NTO` lists the singlet-triplet matrix elements and the natural transition orbitals.
@@ -25,6 +25,28 @@ windows are in the `Analysis` menu, greyed out when the output has no such data.
 - `Interaction Energy (EDA / LED)`: EDA-NOCV terms and channels, and the local energy decomposition.
 - `Solvation`: energy terms and settings of CPCM, SMD and MOIST, and the GSOLV summary of ORCA 7.
 - `Properties` has tabs for the rotational constants, quadrupole moment, static and dynamic polarizability, hyperpolarizability and timings.
+
+### Fixed
+
+- (up to 6.4.1) Restricted jobs with `LargePrint`: the density matrix printed after the orbitals was listed as a set of beta orbitals of occupation 0. The restricted orbitals themselves were right.
+- (up to 6.4.1) Absorption and CD bands were centred on the printed wavelength, which has one decimal. They are now centred on the wavenumber printed beside it. At 150 nm the position changes by up to 0.05 nm.
+
+### Verification
+
+Reference jobs were run for this release with ORCA 6.1.1 and 7.0.0. All comparisons below are part of the test suite and run in CI.
+
+What ORCA prints is shown as printed. The tests compare it with the numbers in the outputs of both versions: g-matrix, zero-field splitting, hyperfine and Mössbauer parameters, spin-orbit matrix elements, polarizabilities, VCD, EDA, LED, solvation, GOAT and ESD. Outputs cut off in the middle, or with numbers that overflowed to asterisks, are read without an error.
+
+What the plugin computes itself is compared with ORCA's own result for the same job:
+
+| Quantity | Reference | Jobs | Largest difference |
+|---|---|---|---|
+| Electron density | cube files of `%plots`, every grid point (46,656 per file; 64,000 for NH2) | 11 systems in both versions: s to h functions, a transition metal, an effective core potential, UKS, UHF, ROHF, fractional occupations, CASSCF, MP2 | 1.3e-4 relative, where the density exceeds 0.001 e/Bohr^3 |
+| Spin density | the same | 5 systems in both versions | 3.4e-5 e/Bohr^3 |
+| Absorption, also spin-orbit corrected | `orca_mapspc`, every point | 1 system in both versions | 3e-4 of the highest band |
+| VCD spectrum | `orca_mapspc`, every point | 1 system in both versions | 3e-4 of the highest band |
+
+The remaining differences come from the number of digits ORCA prints. The density of states has no counterpart in ORCA; the test checks that it integrates to the number of orbitals.
 
 ## 6.4.1 — 2026-12-23
 
