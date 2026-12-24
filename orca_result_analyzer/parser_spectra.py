@@ -974,7 +974,21 @@ class _SpectraParsingMixin:
                         )
                 curr += 1
 
-        # 4. Normal Modes
+        # 4. VCD, printed by the property step after the vibrational analysis
+        row = re.compile(r"^\s*(\d+)\s+(-?\d+\.\d+)\s+(-?\d+\.\d+)\s*$")
+        for i in after_freqs:
+            if self.lines[i].strip().upper() != "VCD SPECTRUM CALCULATION":
+                continue
+            for line in self.lines[i + 1 : block_end]:
+                m = row.match(line)
+                mode = frequencies_by_id.get(int(m.group(1))) if m else None
+                if mode is not None:
+                    mode["vcd"] = float(m.group(3))
+                elif "Maximum memory" in line or "SUGGESTED CITATIONS" in line:
+                    break
+            break
+
+        # 5. Normal Modes
         modes_start = -1
         for i in after_freqs:
             if self.lines[i].strip().upper() == "NORMAL MODES":
@@ -1103,6 +1117,7 @@ class _SpectraParsingMixin:
                     "frequencies": modes,
                     "has_ir": has_ir,
                     "has_raman": has_raman,
+                    "has_vcd": any("vcd" in m for m in modes),
                 }
             )
 

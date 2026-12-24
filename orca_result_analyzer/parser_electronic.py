@@ -6,6 +6,9 @@ import logging
 #: Cycle banner; the max-cycles warning also ends "... number of optimization cycles".
 _OPT_CYCLE = re.compile(r"OPTIMIZATION CYCLE\s+(\d+)")
 
+#: The line of dashes under a section title.
+_HEADING_RULE = re.compile(r"^\s*-{3,}\s*$")
+
 #: ORCA's basis-function label in an MO coefficient row: "1s", "2pz", "1f+3".
 _AO_LABEL = re.compile(r"^\d+[spdfghik]")
 
@@ -30,6 +33,7 @@ class _ElectronicParsingMixin:
 
     def parse_mo_coeffs(self) -> None:
         """Extract per-orbital coefficients, energy, occupancy and spin into self.data."""
+        self._mo_start = None
         self.data[
             "mo_coeffs"
         ] = {}  # mo_idx -> { 'coeffs': list, 'energy': float, 'occ': float, 'spin': 'alpha'/'beta' }
@@ -80,6 +84,7 @@ class _ElectronicParsingMixin:
             filtered_indices.append((idx, spin))
         filtered_indices.sort()
 
+        self._mo_start = filtered_indices[0][0]
         for start_idx, spin in filtered_indices:
             curr = start_idx + 2
 
@@ -103,11 +108,13 @@ class _ElectronicParsingMixin:
                     curr += 1
                     continue
                 if (
-                    "ORBITALS" in line
+                    line[0].isalpha()
                     and curr + 1 < len(self.lines)
-                    and "--------" in self.lines[curr + 1]
+                    and _HEADING_RULE.match(self.lines[curr + 1])
                 ):
-                    break  # Next block
+                    # Next block. LargePrint puts the density matrix after the
+                    # orbitals, laid out like another set of them.
+                    break
 
                 parts = line.split()
                 if not parts:

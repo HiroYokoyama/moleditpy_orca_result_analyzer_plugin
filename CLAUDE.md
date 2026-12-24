@@ -44,6 +44,10 @@ as a zip of that directory.
   bookkeeping in `mo_analysis.py` — resolving the wrong orbital also produces a
   plausible picture. Keep the explanatory comments in the MO modules; the usual
   minimum-comment rule does not apply there.
+- `density_analysis.py` — window of the electron density, spin density and ESP;
+  `density.py` and `esp.py` hold the numerics (no Qt), `esp_view.py` the worker and
+  drawing. `tests/test_against_orca_tools.py` compares both with ORCA's own cube files
+  and `orca_vpot`: keep it passing without loosening its tolerances.
 - `settings.py` — the shared read-merge-atomic-write for the single
   `settings.json` beside the package. Every dialog owns one top-level key, so a
   save must merge rather than replace. Call `load_section(path, key)` /

@@ -89,6 +89,8 @@ def state_report_line(item):
 
 def state_title(item):
     """'Excited State 2 (Singlet)', with the root's number for CASSCF and NEVPT2."""
+    if item.get("soc"):
+        return f"SOC State {item.get('initial', 0)} → {item.get('state', '?')}"
     title = f"Excited State {item.get('state', '?')}"
     if item.get("mult") is None:
         return title
@@ -99,17 +101,22 @@ def state_title(item):
 class TDDFTDialog(QDialog):
     """Dialog plotting TD-DFT/TDA absorption or CD spectra with transition details."""
 
-    def __init__(self, parent, excitations, all_states=None):
+    def __init__(self, parent, excitations, all_states=None, soc_states=None):
         super().__init__(parent)
         self.setWindowTitle("TDDFT Spectrum")
         self.resize(1100, 720)
-        self.excitations = excitations
+        self.excitations = excitations or list(soc_states or [])
         self.all_states = list(excitations if all_states is None else all_states)
         self._state_choices, self._default_choice = state_choices(
             excitations, self.all_states
         )
-        # The selector only exists when the job printed several multiplicities.
-        self.has_state_selector = len(self._state_choices) > 2
+        # The selector only exists when the job printed several multiplicities
+        # or a spin-orbit corrected spectrum.
+        self.has_state_selector = len(self._state_choices) > 2 or bool(soc_states)
+        if soc_states:
+            if not excitations:
+                self._state_choices, self._default_choice = [], 0
+            self._state_choices.append(("SOC-corrected", list(soc_states)))
         self.settings_file = os.path.join(os.path.dirname(__file__), "settings.json")
         self.prev_sigma_unit_idx = 0  # 0: cm-1, 1: eV
         self._current_item = None  # Currently selected excitation
