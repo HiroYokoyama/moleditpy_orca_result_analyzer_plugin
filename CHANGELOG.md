@@ -30,6 +30,7 @@ version are worth checking.
 
 - The multipole spin-orbit tables, spectrum files in nm and eV, and a resonance Raman spectrum were calculated for this release with ORCA 6.1.1 and 7.0.0. All four dipole strengths of every state equal the printed ones, with and without spin-orbit coupling. The fluorescence band is at the same energy in the files in nm and eV. These outputs are part of the test suite and run in CI.
 - LED of more than two fragments and an ensemble file of another run were tested with modified outputs.
+- The absorption and CD curves in physical units (`ε`, `Δε`), as drawn and as exported to CSV, were compared over the whole band with curves computed from the physical constants alone (CODATA 2018): the difference is below 0.03 % of the maximum. This is in the test suite, and the formulas are in the code.
 
 ## 6.5.2 — 2026-12-25
 
