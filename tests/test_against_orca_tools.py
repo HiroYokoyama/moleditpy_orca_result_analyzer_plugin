@@ -5,7 +5,7 @@
 - Electrostatic potential: the values of orca_vpot at 1,728 points.
 - Broadened spectra: every point of the curves drawn by orca_mapspc from the same output.
 
-The jobs in sample_outputs/orca_tools (xz-compressed) were run with ORCA 6.1.1 and
+The jobs in sample_outputs/program_grids (xz-compressed) were run with ORCA 6.1.1 and
 7.0.0. ORCA prints coefficients and exponents with a limited number of digits, which
 sets the tolerances.
 """
@@ -27,7 +27,7 @@ sys.path.insert(0, HERE)
 import gui_harness
 from _parser_loader import load_standalone_parser
 
-FOLDER = os.path.join(HERE, "sample_outputs", "orca_tools")
+FOLDER = os.path.join(HERE, "sample_outputs", "program_grids")
 JOBS = os.path.join(HERE, "sample_outputs", "job_outputs")
 
 #: Job: (electrons, unpaired electrons or None without a beta set)

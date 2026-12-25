@@ -481,7 +481,7 @@ class TestDensity(unittest.TestCase):
         self.density = gui_harness.load_isolated("density")
 
     def test_orbitals_of_an_earlier_cycle_are_noticed(self):
-        path = os.path.join(FOLDER, "..", "o2-opt_orb.out")
+        path = os.path.join(FOLDER, "..", "basic", "o2-opt_orb.out")
         with open(path, encoding="utf-8", errors="replace") as fh:
             lines = fh.read().split("\n")
         for count, outdated in ((2600, True), (len(lines), False)):
@@ -576,7 +576,7 @@ class TestDensityOfStates(unittest.TestCase):
 
     def test_dos_ends_with_the_printed_virtual_orbitals(self):
         """Zero above the last printed level would read as an absence of states."""
-        path = os.path.join(FOLDER, "..", "c33cl-nbo7.out")
+        path = os.path.join(FOLDER, "..", "basic", "c33cl-nbo7.out")
         parser = load_standalone_parser("cut_virtuals").OrcaParser()
         with open(path, encoding="utf-8", errors="replace") as fh:
             parser.load_from_memory(fh.read(), path)

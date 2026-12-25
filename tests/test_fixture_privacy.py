@@ -9,7 +9,21 @@ import unittest
 HERE = os.path.dirname(__file__)
 FOLDERS = [
     os.path.join(HERE, "sample_outputs", name)
-    for name in ("real_outputs", "job_outputs", "result_tables", "orca_tools")
+    for name in ("job_outputs", "result_tables", "program_grids")
+]
+# The files of basic/ that were made with the tool.
+BASIC = [
+    os.path.join(HERE, "sample_outputs", "basic", name + ".out")
+    for name in (
+        "ethylene_sf_tddft",
+        "h2co_casscf",
+        "h2co_nevpt2",
+        "h2o2_scan2d",
+        "h2o2_simul_scan",
+        "hcn_neb_ts_orca7",
+        "methyl_nbo_open",
+        "no_sf_quartet",
+    )
 ]
 TOOL = os.path.join(HERE, "..", "tools", "sanitize_orca_output.py")
 
@@ -59,7 +73,7 @@ def _load_tool():
 
 class TestFixturePrivacy(unittest.TestCase):
     def test_no_identifying_text(self):
-        paths = [
+        paths = BASIC + [
             os.path.join(folder, name)
             for folder in FOLDERS
             for name in sorted(os.listdir(folder))
