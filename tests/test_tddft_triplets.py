@@ -178,7 +178,7 @@ class TestSpinFlipStates(unittest.TestCase):
         path = os.path.join(
             os.path.dirname(__file__),
             "sample_outputs",
-            "real_outputs",
+            "basic",
             "ethylene_sf_tddft.out",
         )
         with open(path, encoding="utf-8") as handle:
@@ -391,7 +391,7 @@ class TestSpinFlipFromAQuartet(unittest.TestCase):
         path = os.path.join(
             os.path.dirname(__file__),
             "sample_outputs",
-            "real_outputs",
+            "basic",
             "no_sf_quartet.out",
         )
         with open(path, encoding="utf-8") as handle:

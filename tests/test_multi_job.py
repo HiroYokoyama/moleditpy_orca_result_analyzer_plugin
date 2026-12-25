@@ -20,7 +20,7 @@ import gui_harness
 
 OrcaParser = load_standalone_parser("orca_parser_multi_job").OrcaParser
 
-SAMPLES = os.path.join(os.path.dirname(__file__), "sample_outputs")
+SAMPLES = os.path.join(os.path.dirname(__file__), "sample_outputs", "basic")
 _END = "****END OF INPUT****"
 
 

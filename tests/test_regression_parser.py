@@ -30,7 +30,7 @@ def _parse(text):
 
 def _short_last_mo_block(keep):
     """benzene-opt-ene.out with only *keep* orbitals in its last MO block."""
-    lines = _read("benzene-opt-ene.out").splitlines()
+    lines = _read("basic/benzene-opt-ene.out").splitlines()
     header = [str(n) for n in range(108, 114)]
     h = max(i for i, line in enumerate(lines) if line.split() == header)
     out = lines[:h]
@@ -67,7 +67,7 @@ class TestOrca5CdSpectrum(unittest.TestCase):
 
     def test_length_gauge_rotatory_strengths_are_read(self):
         states = {
-            s["state"]: s for s in _parse(_read("benzene-opt-vex_5.out"))["tddft"]
+            s["state"]: s for s in _parse(_read("basic/benzene-opt-vex_5.out"))["tddft"]
         }
         self.assertAlmostEqual(states[3]["rot_len"], -0.00020)
         self.assertAlmostEqual(states[3]["rotatory_strength"], -0.00020)
@@ -79,7 +79,7 @@ class TestNebFlag(unittest.TestCase):
     """Every ORCA header credits "NEB" authors; that is not an NEB job."""
 
     def test_optimisation_is_not_flagged_as_neb(self):
-        self.assertFalse(_parse(_read("acetone-opt.out")).get("is_neb"))
+        self.assertFalse(_parse(_read("basic/acetone-opt.out")).get("is_neb"))
 
     def test_neb_keyword_in_input_echo_flags_neb(self):
         self.assertTrue(_parse("|  1> ! B3LYP def2-SVP NEB-TS\n").get("is_neb"))
@@ -111,7 +111,7 @@ class TestOpenShellNboCharges(unittest.TestCase):
     """NBO charges come from the spin-summed table, not the beta one."""
 
     def test_charges_match_the_spin_summed_population_table(self):
-        text = _read("nbo-test.out")
+        text = _read("basic/nbo-test.out")
         cut = text.index("    Atom No         Natural Electron Configuration")
         text = (
             text[:cut]
@@ -202,7 +202,7 @@ class TestFinalEnergyWithANote(unittest.TestCase):
     """ORCA adds a note after the energy when the SCF did not fully converge."""
 
     def test_the_note_does_not_hide_the_energy(self):
-        text = _read("acetone-opt.out")
+        text = _read("basic/acetone-opt.out")
         plain = _parse(text)
         i = text.rindex("FINAL SINGLE POINT ENERGY")
         end = text.index("\n", i)
@@ -271,7 +271,7 @@ class OpenShellNboTables(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.data = _parse(_read("real_outputs/methyl_nbo_open.out"))
+        cls.data = _parse(_read("basic/methyl_nbo_open.out"))
 
     def test_the_population_table_is_the_total_not_one_spin(self):
         carbon = self.data["nbo_population"][0]
@@ -312,7 +312,7 @@ class OpenShellNboTables(unittest.TestCase):
         self.assertEqual((beta["spin"], beta["lewis"]), ("beta", 3.99915))
 
     def test_a_last_run_cut_before_its_spin_sets_keeps_the_run_before(self):
-        text = _read("real_outputs/methyl_nbo_open.out")
+        text = _read("basic/methyl_nbo_open.out")
         start = text.index("N A T U R A L   A T O M I C")
         cut = text[start : text.index("Alpha spin orbitals")].rsplit("\n", 2)[0]
         data = _parse(text + cut)
@@ -322,7 +322,7 @@ class OpenShellNboTables(unittest.TestCase):
         self.assertEqual(data["nbo_totals_beta"]["lewis"], 3.99915)
 
     def test_the_last_of_several_runs_is_used_for_both_spin_sets(self):
-        text = _read("real_outputs/methyl_nbo_open.out")
+        text = _read("basic/methyl_nbo_open.out")
         start = text.index("N A T U R A L   A T O M I C")
         run = text[start : text.index("NBO analysis completed")]
         older = run.replace("0.99997", "0.90000").replace("-0.48671", "-0.40000")
@@ -338,7 +338,7 @@ class OpenShellNboTables(unittest.TestCase):
         )
 
     def test_a_closed_shell_run_has_no_spin_sets(self):
-        data = _parse(_read("nbo-test.out"))
+        data = _parse(_read("basic/nbo-test.out"))
         self.assertTrue(data["nbo_orbitals"])
         self.assertFalse(any("spin" in o for o in data["nbo_orbitals"]))
         self.assertIsNone(data["nbo_totals_beta"])
@@ -346,7 +346,7 @@ class OpenShellNboTables(unittest.TestCase):
 
 class CasscfRun(unittest.TestCase):
     def setUp(self):
-        self.text = _read("real_outputs/h2co_casscf.out")
+        self.text = _read("basic/h2co_casscf.out")
 
     def test_the_multiplicity_is_not_the_property_blocks_minus_one(self):
         self.assertIn("Multiplicity       :  -1", self.text)
@@ -354,13 +354,13 @@ class CasscfRun(unittest.TestCase):
 
     def test_the_last_averaged_block_does_not_set_the_multiplicity(self):
         # ORCA lists the blocks from high to low, so the singlet comes last.
-        text = _read("real_outputs/h2co_nevpt2.out")
+        text = _read("basic/h2co_nevpt2.out")
         self.assertEqual(_parse(text)["mult"], 1)
         scf = "Multiplicity           Mult            ....    "
         self.assertEqual(_parse(text.replace(scf + "1", scf + "3"))["mult"], 3)
 
     def test_a_nevpt2_run_shows_the_nevpt2_energies(self):
-        data = _parse(_read("real_outputs/h2co_nevpt2.out"))
+        data = _parse(_read("basic/h2co_nevpt2.out"))
         # The mean over the four averaged states, as ORCA's final energy.
         self.assertEqual(data["scf_energy"], -113.956523665943)
         states = [(s["mult"], s["root"], s["energy_cm"]) for s in data["tddft"]]
@@ -376,7 +376,7 @@ class CasscfRun(unittest.TestCase):
         )
 
     def test_a_single_block_sets_the_multiplicity(self):
-        text = _read("real_outputs/h2co_casscf.out")
+        text = _read("basic/h2co_casscf.out")
         text = text.replace(
             "multiplicity blocks       ...    2", "multiplicity blocks       ...    1"
         )
@@ -396,7 +396,7 @@ class RelaxedScanOverTwoCoordinates(unittest.TestCase):
         return [s for s in data["scan_steps"] if s["type"] == "opt_final"]
 
     def test_each_point_has_both_coordinates(self):
-        points = self._points(_parse(_read("real_outputs/h2o2_scan2d.out")))
+        points = self._points(_parse(_read("basic/h2o2_scan2d.out")))
         self.assertEqual(
             [(p["scan_coord"], p["scan_coord2"]) for p in points],
             [(r, d) for r in (1.35, 1.45, 1.55) for d in (90.0, 110.0, 130.0)],
@@ -406,7 +406,7 @@ class RelaxedScanOverTwoCoordinates(unittest.TestCase):
         self.assertEqual(points[0]["scan_labels"], ("Bond (1-0)", "Dihedral (3-1-0-2)"))
 
     def test_a_scan_still_running_takes_them_from_the_step_boxes(self):
-        text = _read("real_outputs/h2o2_scan2d.out")
+        text = _read("basic/h2o2_scan2d.out")
         text = text[: [m.start() for m in re.finditer("SURFACE SCAN STEP", text)][4]]
         points = self._points(_parse(text))
         self.assertEqual(
@@ -415,7 +415,7 @@ class RelaxedScanOverTwoCoordinates(unittest.TestCase):
         )
 
     def test_a_simultaneous_scan_changes_both_at_once(self):
-        points = self._points(_parse(_read("real_outputs/h2o2_simul_scan.out")))
+        points = self._points(_parse(_read("basic/h2o2_simul_scan.out")))
         self.assertEqual(
             [(p["scan_coord"], p["scan_coord2"]) for p in points],
             [(1.35, 90.0), (1.45, 110.0), (1.55, 130.0)],
@@ -424,7 +424,7 @@ class RelaxedScanOverTwoCoordinates(unittest.TestCase):
             self.assertAlmostEqual(point["energy"], energy, places=8)
 
     def test_a_scan_over_one_coordinate_has_no_second(self):
-        steps = _parse(_read("ethane-scan.out"))["scan_steps"]
+        steps = _parse(_read("basic/ethane-scan.out"))["scan_steps"]
         self.assertTrue(any(s.get("scan_coord") is not None for s in steps))
         self.assertFalse(any("scan_coord2" in s for s in steps))
 
@@ -500,7 +500,7 @@ class RelaxedScanOverThreeCoordinates(unittest.TestCase):
 
 class RealNebTsPath(unittest.TestCase):
     def test_the_last_path_holds_the_transition_state(self):
-        data = _parse(_read("real_outputs/hcn_neb_ts_orca7.out"))
+        data = _parse(_read("basic/hcn_neb_ts_orca7.out"))
         path = [s for s in data["scan_steps"] if s["type"] == "neb_image"]
         self.assertEqual([s["dist"] for s in path[:3]], [0.0, 0.372, 0.587])
         last = [(s["id"], s["energy"]) for s in path[8:]]

@@ -6,7 +6,7 @@ import pytest
 from tests._parser_loader import load_standalone_parser
 
 OrcaParser = load_standalone_parser().OrcaParser
-SAMPLES = Path(__file__).parent / "sample_outputs"
+SAMPLES = Path(__file__).parent / "sample_outputs" / "basic"
 
 
 def output(name):
