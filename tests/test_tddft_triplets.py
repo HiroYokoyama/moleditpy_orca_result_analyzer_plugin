@@ -422,5 +422,44 @@ def _tddft_data(text):
     return parser.data
 
 
+class TestTransientSpectra(unittest.TestCase):
+    """%tddft DoTrans: spectra from excited states follow the ordinary ones."""
+
+    TABLE = """
+ORCA TD-DFT/TDA CALCULATION
+
+STATE  1:  E=   0.200000 au      5.442 eV    43895.0 cm**-1
+
+STATE  2:  E=   0.230000 au      6.259 eV    50479.0 cm**-1
+
+----------------------------------------------------------------------------
+         {title}ABSORPTION SPECTRUM VIA TRANSITION ELECTRIC DIPOLE MOMENTS
+----------------------------------------------------------------------------
+     Transition      Energy     Energy  Wavelength fosc(D2)      D2
+                      (eV)      (cm-1)    (nm)                 (au**2)
+----------------------------------------------------------------------------
+{rows}
+
+"""
+    GROUND = (
+        "  0-1A  ->  1-1A    5.442277   43895.0   227.8   0.010000000   0.07500\n"
+        "  0-1A  ->  2-1A    6.258619   50479.0   198.1   0.020000000   0.13043"
+    )
+    EXCITED = "  1-1A  ->  2-1A    0.816342    6584.0  1518.8   0.250000000  12.50000"
+
+    def _strengths(self, text):
+        return [(s["state"], s["energy_ev"], s["osc"]) for s in _tddft(text)]
+
+    def test_the_absorption_from_the_ground_state_is_kept(self):
+        ordinary = self.TABLE.format(title="", rows=self.GROUND)
+        expected = self._strengths(ordinary)
+        self.assertEqual([s[2] for s in expected], [0.01, 0.02])
+        for title in ("TRANSIENT ", ""):  # by the title, and by the initial state
+            transient = self.TABLE.format(title=title, rows=self.EXCITED)
+            transient = transient[transient.index("-----") :]
+            self.assertEqual(self._strengths(ordinary + transient), expected, title)
+
+
+
 if __name__ == "__main__":
     unittest.main()

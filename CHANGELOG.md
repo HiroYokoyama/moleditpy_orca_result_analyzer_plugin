@@ -1,5 +1,22 @@
 # Changelog
 
+## 6.5.6 — 2026-12-25
+
+### Wrong results
+
+- **`%compound` outputs** (6.5.5 and earlier): all steps were read as one job, so the spectra, frequencies, SCF traces or `<S**2>` of an earlier step could be shown with the last structure. Each step is now a job of its own, with the keywords of its own input (#104).
+- **`%tddft DoTrans`** (6.5.5 and earlier): the spectra between excited states replaced the energies and strengths of the absorption from the ground state (#105).
+- **NEB-TS energy profile** (6.5.5 and earlier): image numbers were drawn on an axis called "Path Distance (Angstrom)". The axis is now "Step" when an image has no distance (#107).
+- **Averaged J couplings of merged NMR peaks** (6.5.5 and earlier): the mean was taken of the absolute values, without those below 0.1 Hz. It is now that of the signed values, as with fast exchange.
+- **MO cubes** (6.5.5 and earlier): values below 1e-99 ran into the next column, so the cube of a large molecule could not be read, and the orbital shown before stayed in the view under the new name. Such values are now written as 0, and a cube that cannot be read clears the view and is reported.
+
+### Fixed
+
+- The charges written in the 3D view kept the values of the previous charge method (#106).
+- TD-DFT window: a band width below 807 cm-1 was widened when the unit was changed to eV (#108). "Reset" ticked "Show sticks" without drawing them.
+- An orbital of an earlier job could be drawn after its new calculation was cancelled.
+- File > New with the trajectory window open brought the old molecule back.
+
 ## 6.5.5 — 2026-12-25
 
 ### Fixed

@@ -718,19 +718,11 @@ class TrajectoryResultDialog(QDialog):
             return
 
         if self.show_coord_x:
-            # Try to get scan values or NEB distances.
-            # Use explicit None checks so that 0.0 (first NEB image) is not skipped.
-            x = []
-            for i, s in enumerate(self.steps):
-                v = s.get("scan_coord", None)
-                if v is None:
-                    v = s.get("dist", None)
-                if v is None:
-                    v = float(i)
-                x.append(v)
-
+            x = self._coordinates()
             xlabel = "Scan Coordinate"
-            if self.steps and self.steps[0].get("type", None) in [
+            if x is None:
+                x, xlabel = list(range(len(self.steps))), "Step"
+            elif self.steps and self.steps[0].get("type", None) in [
                 "neb_image",
                 "neb_step",
             ]:
@@ -755,6 +747,18 @@ class TrajectoryResultDialog(QDialog):
             self.canvas.axes.ticklabel_format(useOffset=False, style="plain")
 
         self._finish_plot()
+
+    def _coordinates(self):
+        """Scan value or NEB distance of each step shown, or None.
+
+        None when a step has neither, as the images of a NEB-TS: numbers of
+        steps do not belong on the same axis as distances.
+        """
+        values = [
+            s.get("dist") if s.get("scan_coord") is None else s["scan_coord"]
+            for s in self.steps
+        ]
+        return None if None in values else values
 
     def _finish_plot(self):
         """Put the tooltip and the marker of the current step on the redrawn plot."""
@@ -812,15 +816,8 @@ class TrajectoryResultDialog(QDialog):
         if self.use_log_scale:
             y = max(y, LOG_FLOOR)
 
-        if self.show_coord_x:
-            # Explicit None checks so that 0.0 is not treated as missing.
-            x_val = self.steps[idx].get("scan_coord", None)
-            if x_val is None:
-                x_val = self.steps[idx].get("dist", None)
-            if x_val is None:
-                x_val = float(idx)
-        else:
-            x_val = idx
+        coordinates = self._coordinates() if self.show_coord_x else None
+        x_val = idx if coordinates is None else coordinates[idx]
 
         # Red circle
         (self._highlight_marker,) = self.canvas.axes.plot(
@@ -1482,7 +1479,9 @@ class TrajectoryResultDialog(QDialog):
         self.is_playing = False  # ensure bond orders run in update_structure below
         # Re-render current step so main window gets accurate bond types on close
         idx = self.slider.value() if hasattr(self, "slider") else 0
-        if self.steps and 0 <= idx < len(self.steps):
+        # File > New has emptied the host already: the old molecule stays out.
+        emptied = getattr(self.gl_widget, "current_mol", False) is None
+        if not emptied and self.steps and 0 <= idx < len(self.steps):
             step = self.steps[idx]
             if step.get("atoms"):
                 self.update_structure(step["atoms"], step["coords"])
