@@ -136,8 +136,11 @@ class OrcaParser(
     )
 
     #: ORCA's banner for each job of a compound or ``$new_job`` input,
-    #: framed in ``*`` or ``$`` depending on the version.
-    JOB_BANNER = re.compile(r"^\s*[*$]*\s*JOB NUMBER\s+(\d+)\s*[*$]*\s*$")
+    #: framed in ``*`` or ``$`` depending on the version. A ``%compound`` step
+    #: has "COMPOUND JOB  1"; the "COMPOUND JOB MainJOB" before them is no step.
+    JOB_BANNER = re.compile(
+        r"^\s*[*$]*\s*(?:JOB NUMBER|COMPOUND JOB)\s+(\d+)\s*[*$]*\s*$"
+    )
 
     def load_from_memory(self, content, filename="", progress=None):
         """Store the ORCA output text and run parse_all on it.
@@ -190,8 +193,14 @@ class OrcaParser(
         numbers = [int(self.JOB_BANNER.match(lines[i]).group(1)) for i in banners]
         numbers = numbers or [1]
         self.data["jobs"] = [
-            job_summary(n, data, keywords[n - 1] if 0 < n <= len(keywords) else "")
-            for n, data in zip(numbers, self.job_data)
+            job_summary(
+                n,
+                data,
+                # A compound step echoes its own input after its banner.
+                (banners and self._job_keywords(lines[start:end])[0])
+                or (keywords[n - 1] if 0 < n <= len(keywords) else ""),
+            )
+            for n, data, (start, end) in zip(numbers, self.job_data, bounds)
         ]
 
     @staticmethod

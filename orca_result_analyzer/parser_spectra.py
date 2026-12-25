@@ -493,6 +493,14 @@ class _SpectraParsingMixin:
                                 ):
                                     curr += 1
                                     continue
+                            elif (
+                                src
+                                and not spin_flip
+                                and re.match(r"[1-9]", parts[arrow_idx - 1])
+                            ):
+                                # From an excited state (DoTrans).
+                                curr += 1
+                                continue
                             if src and dst and src.group(1) != dst.group(1):
                                 match = None
                                 if spin_flip:
@@ -611,6 +619,9 @@ class _SpectraParsingMixin:
         for i in range(run_start, len(self.lines)):
             line_upper = self.lines[i].upper()
             if "SOC" in line_upper or "SPIN ORBIT" in line_upper:
+                continue
+            # %tddft DoTrans: spectra between excited states, after the normal ones.
+            if "TRANSIENT" in line_upper:
                 continue
 
             # Absorption Spectrum

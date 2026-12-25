@@ -533,6 +533,38 @@ class TestGifExport(_TrajCase):
         self.assertFalse(self.dlg._gif_saving)
 
 
+class TestCloseOnNewDocument(_TrajCase):
+    def _close(self, molecule):
+        self.dlg.gl_widget = MagicMock(current_mol=molecule)
+        with patch.object(self.dlg, "update_structure") as update:
+            self.dlg.closeEvent(MagicMock())
+        return update
+
+    def test_an_emptied_host_stays_empty(self):
+        self._close(None).assert_not_called()
+
+    def test_an_ordinary_close_redraws_the_step(self):
+        self._close(MagicMock()).assert_called_once()
+
+
+class TestPathWithoutDistances(unittest.TestCase):
+    """A NEB-TS prints no distances with its images: numbers are not Angstrom."""
+
+    def _axis(self, steps):
+        dlg = _make(steps)
+        dlg.show_coord_x = True
+        with patch.object(T, "draw_profile") as draw:
+            dlg.plot_data()
+        return draw.call_args[0][1], dlg.canvas.axes.get_xlabel()
+
+    def test_the_axis_counts_steps_when_one_has_no_distance(self):
+        steps = _neb_steps()
+        self.assertEqual(self._axis(steps), ([0.0, 0.5, 1.0], "Path Distance (Angstrom)"))
+        steps[1]["dist"] = None
+        self.assertEqual(self._axis(steps), ([0, 1, 2], "Step"))
+
+
+
 if __name__ == "__main__":
     unittest.main()
 
