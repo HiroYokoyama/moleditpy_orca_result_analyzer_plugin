@@ -1360,6 +1360,32 @@ class TestMbisCharges(unittest.TestCase):
         self.assertAlmostEqual(total, 0.0, places=3)
 
 
+class TestEthylAcetateCouplings(unittest.TestCase):
+    """ethyl-acetate-nmr.out — twelve shieldings and the couplings of eight protons."""
+
+    @classmethod
+    def setUpClass(cls):
+        data = _load("ethyl-acetate-nmr.out").data
+        cls.sigma = {d["atom_idx"]: d["shielding"] for d in data["nmr_shielding"]}
+        cls.j = {}
+        for c in data["nmr_couplings"]:
+            pair = frozenset((c["atom_idx1"], c["atom_idx2"]))
+            cls.j[pair] = c["coupling"]
+
+    def test_every_carbon_and_proton_has_its_shielding(self):
+        self.assertEqual(sorted(self.sigma), [0, 1, 4, 5, *range(6, 14)])
+        self.assertAlmostEqual(self.sigma[1], 1.854, places=3)
+        self.assertAlmostEqual(self.sigma[9], 27.371, places=3)
+
+    def test_columns_of_the_second_block_keep_their_atoms(self):
+        self.assertAlmostEqual(self.j[frozenset((9, 12))], 2.284, places=3)
+        self.assertAlmostEqual(self.j[frozenset((10, 13))], 15.738, places=3)
+
+    def test_the_ethyl_coupling_averages_to_a_vicinal_value(self):
+        values = [self.j[frozenset((a, b))] for a in (9, 10) for b in (11, 12, 13)]
+        self.assertAlmostEqual(sum(values) / 6, 7.74, places=2)
+
+
 # ---------------------------------------------------------------------------
 # NMR spin-spin couplings  —  ORCA 6 (nmr-coupling-test.out, methane)
 # ---------------------------------------------------------------------------
