@@ -58,6 +58,7 @@ class OrcaParser(
             "excitation_energies": [],  # TDDFT
             "dipole": None,
             "dipoles": None,
+            "dipole_densities": [],
             "atom_ghost": [],  # Parallel to atoms: True for ghost atoms (H:, NICS points)
             "nmr_shielding": [],
             "nics": [],  # Ghost-atom NMR points: {atom_idx, nics, coords}
