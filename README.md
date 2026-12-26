@@ -31,7 +31,7 @@ follows: orbitals as isosurfaces, modes as arrows and animation, steps as geomet
 **Main window**: a button for each common analysis, enabled when the output holds the
 data. The **Analysis** menu has these and the rest.
 
-![MoleditPy with the ORCA Result Analyzer and its Analysis menu open on a benzene job](img/main.png)
+![MoleditPy with the ORCA Result Analyzer open on a benzene job](img/main.png)
 
 | Molecular orbitals | Compare MOs |
 |---|---|
@@ -55,7 +55,7 @@ data. The **Analysis** menu has these and the rest.
 
 | NMR | Convergence thresholds |
 |---|---|
-| ![Benzene 1H stick spectrum with the protons highlighted](img/nmr.png) | ![Gradient and step criteria across the optimization](img/conv_threshold.png) |
+| ![Ethyl acetate 1H spectrum with the J-coupling multiplets and the shifts on the protons](img/nmr.png) | ![Gradient and step criteria across the optimization](img/conv_threshold.png) |
 
 All taken from the jobs in `tests/sample_outputs`, except the convergence-threshold graph.
 
@@ -78,8 +78,8 @@ All taken from the jobs in `tests/sample_outputs`, except the convergence-thresh
   path can be stepped through, played and exported as a GIF. Without that file the
   profile is shown alone.
 - **Forces**: gradient vectors for every step, with auto scaling, and RMS/MAX gradient
-  and step against ORCA's criteria. **Shift+Click** on Forces opens the convergence
-  threshold graph directly.
+  and step against ORCA's criteria. **Analysis > Convergence Thresholds**
+  opens the graph of the criteria directly.
 - **Atomic charges**: Mulliken, Loewdin, Hirshfeld, Mayer, CHELPG, MBIS, RESP and NBO,
   shown as atom colors and labels in the 3D view; open-shell Mulliken, Loewdin,
   Hirshfeld and MBIS tables also list the atomic spin populations.
@@ -128,7 +128,9 @@ picker of the outputs in it. All analysis windows are modeless, tables copy with
 `Ctrl+C`, and presets, NMR references and saved merges are remembered (a saved
 merge that names a missing atom or mixes elements, for example one left by an
 earlier job of the same name, is ignored).
-Shortcuts: `Ctrl+O` open, `Shift+Ctrl+O` select from directory, `Ctrl+R` reload,
+Holding `Shift` turns some buttons of the main window into a second one, for example
+MO Analysis into Density / ESP.
+Shortcuts: `Ctrl+O` open, `Ctrl+D` select from directory, `Ctrl+R` reload,
 `Ctrl+W` close.
 
 ## Keywords to request from ORCA
