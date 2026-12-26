@@ -111,7 +111,7 @@ All taken from the jobs in `tests/sample_outputs`, except the convergence-thresh
 - **Interaction energies**: EDA-NOCV and local energy decomposition (LED).
 - **Solvation**: energy terms and settings of CPCM, SMD and MOIST, and the GSOLV summary.
 - **NMR**: shieldings as stick spectra per nucleus against TMS, CDCl3, DMSO-d6 or custom
-  references, J-coupling multiplets when ORCA prints the couplings (needs `nmrsim`;
+  references, J-coupling multiplets when ORCA prints the couplings;
   the table's J column keeps ORCA's sign, the multiplets use |J|),
   merging of equivalent atoms, and two-way highlighting between peaks and atoms.
 - **Bond analysis**: Mayer bond orders, NBO orbitals with hybridization, and E(2)
@@ -151,7 +151,7 @@ J-coupling multiplets in NMR need the couplings:
 ! NMR
 
 %eprnmr
-  NUCLEI = ALL H {SHIFT, SSALL} # Required for J-coupling (nmrsim)
+  NUCLEI = ALL H {SHIFT, SSALL} # Required for J-coupling
 end
 ```
 
@@ -225,7 +225,7 @@ Ensure the `orca_result_analyzer` folder is placed in your MoleditPy plugins dir
 ## Requirements
 - **MoleditPy**: Version 5.0.0 or higher, below 6.0.0.
 - **ORCA Output**: Supports ORCA 5, 6, and 7 `.out` files (verified against ORCA 5.0.4, 6.1.1, and 7.0.0; ORCA 4-style IR/TD-DFT layouts are also handled). Basis set info (`Print[P_Basis] 2`) is required for MO Cube generation.
-- **Dependencies**: `rdkit`, `matplotlib`, `Pillow` (PIL), and `pyvista` (for 3D vectors). `nmrsim` is optional (for J-coupling simulation). 
+- **Dependencies**: `rdkit`, `matplotlib`, `Pillow` (PIL), and `pyvista` (for 3D vectors). 
 
 ## Development
 
