@@ -103,7 +103,7 @@ Changes to basis functions or MO parsing must be verified numerically, never by 
 1. **Angular shape (`tests/test_mo_engine.py`)**: Every spherical component (`d` through `i`) is compared against `scipy.special.sph_harm_y` on random unit vectors (cosine similarity = `1.000000`).
 2. **Exact normalization (`tests/test_mo_engine.py`, `tests/test_port_orca.py`)**: Quadrature check plus closed-form `_angular_overlap` check to `1e-12`.
 3. **Closed-form nodal cones (`tests/test_mo_engine.py`)**: `f(z^3)` at `39.23°` (`5 cos^2 theta = 3`) and `g(z^4)` at `30.56°` and `70.12°` (`cos^2 theta = (3 ± 2 sqrt(6/5)) / 7`).
-4. **Analytic `C^T S C = I` and `orca_plot` / ORCA 7 cube comparison (`tests/test_mo_orthonormality.py`, `tests/test_mo_reference_orca*.py`, `tests/test_orca7_outputs.py`)**: Direct comparison against ORCA 6.1.1's `orca_plot` cubes (80³ grids, fixed phase, no sign flip), plus ORCA 7.0.0 `cc-pV5Z` `C^T S C = I` (`max |C^T S C - I| = 2.2e-5`) and pointwise comparison against ORCA 7.0.0's own `60³` benzene HOMO/LUMO cubes (`correlation > 0.999999999`, `max diff < 5e-6`):
+4. **Analytic `C^T S C = I` and `orca_plot` / ORCA 7 cube comparison (`tests/test_mo_orthonormality.py`, `tests/test_mo_reference_orca*.py`, `tests/test_feature_reference_orca7.py`)**: Direct comparison against ORCA 6.1.1's `orca_plot` cubes (80³ grids, fixed phase, no sign flip), plus ORCA 7.0.0 `cc-pV5Z` `C^T S C = I` (`max |C^T S C - I| = 2.2e-5`) and pointwise comparison against ORCA 7.0.0's own `60³` benzene HOMO/LUMO cubes (`correlation > 0.999999999`, `max diff < 5e-6`):
 
 | Job | Basis / shells | `max \|C^T S C - I\|` | Tested cubes (0-based MO) | rel. L2 vs `orca_plot` | Cosine similarity |
 |---|---|---|---|---|---|
