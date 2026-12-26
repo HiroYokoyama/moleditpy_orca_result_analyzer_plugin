@@ -218,7 +218,7 @@ output or has nothing to write, and 2 for a usage error such as an unknown
 section.
 
 ## Installation
-Download from [Plugin Explorer](https://hiroyokoyama.github.io/moleditpy-plugins/explorer/?q=ORCA+Result+Analyzer).  
+Download from [Plugin Explorer](https://hiroyokoyama.github.io/moleditpy-plugins/explorer/?n=ORCA+Result+Analyzer).  
 
 Ensure the `orca_result_analyzer` folder is placed in your MoleditPy plugins directory.
 
