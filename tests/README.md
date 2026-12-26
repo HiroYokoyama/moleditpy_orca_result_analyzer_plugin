@@ -1,6 +1,6 @@
 # ORCA Result Analyzer — Test Suite
 
-~1780 tests across 53 files, covering the ORCA parser, the pure analysis
+Tests covering the ORCA parser, the pure analysis
 logic, and every analysis dialog driven headlessly. No Qt binding, display, or
 ORCA installation is required to run them.
 
@@ -35,9 +35,7 @@ are where the tests actually pin behaviour.
 
 ### Python version
 
-CI runs 3.11–3.13. The source uses 3.10+ syntax (`str | None`, `list[str]`), so
-on an older interpreter `tests/test_api.py` fails at collection. On 3.9,
-`--ignore=tests/test_api.py` lets the rest of the suite run, but treat CI as
+CI runs 3.9–3.13 and 3.15. Keep the source 3.9-compatible; treat CI as
 authoritative.
 
 ## How the suite is organised
@@ -170,7 +168,7 @@ Real-context mode activates when the repos are siblings:
 
 | Job | Python | Main app | Tests |
 |---|---|---|---|
-| `test` | 3.11, 3.12, 3.13 | Cloned with `\|\| true` | Full suite with coverage; real-context tests run if the clone succeeded |
+| `test` | 3.9–3.13, 3.15 | Cloned (hard failure if the clone fails) | Full suite with coverage; real-context tests included |
 | `test-integration` | 3.11 | Cloned (hard failure if the clone fails) | `test_plugin_integration.py` + `test_api.py` including the real-context tier |
 
 ## Adding tests
