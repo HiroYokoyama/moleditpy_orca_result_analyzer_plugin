@@ -4,7 +4,7 @@
 
 ### Added
 
-- **File > Export Wavefunction (WFN/WFX)...**: export the parsed basis set and occupied molecular orbitals (s through g shells, closed-shell and open-shell) to AIMPAC `.wfn` or AIMAll `.wfx` files, defaulting to the open file's directory and base name.
+- **File > Export Wavefunction (WFN/WFX)...**: export the parsed basis set and occupied molecular orbitals (s through g shells, closed-shell and open-shell) to AIMPAC `.wfn` or AIMAll `.wfx` files, defaulting to the open file's directory and base name. Verified on a 1,000-point 3D grid against official ORCA 6 `aim` `.wfx`/`.wfn` outputs (electron density, gradient, Laplacian, and kinetic energy density agree to the printed MO precision, $< 10^{-5}$; $< 10^{-12}$ against the internal `DensityEngine`).
 - **CLI `wfn` subcommand**: convert output files to `.wfx` or `.wfn` from the command line (`wfn <file> [-f wfx|wfn] [-o PATH]`).
 
 ## 6.8.1 — 2026-12-26
