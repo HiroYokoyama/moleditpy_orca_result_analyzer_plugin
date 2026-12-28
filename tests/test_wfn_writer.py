@@ -4,15 +4,21 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import tempfile
 
 import numpy as np
 import pytest
 
-from orca_result_analyzer import cli, density, wfn_writer
-from orca_result_analyzer.mo_analysis import canonical_mo_coeffs
-from orca_result_analyzer.mo_engine import BasisSetEngine
-from orca_result_analyzer.parser import OrcaParser
+sys.path.insert(0, os.path.dirname(__file__))
+import gui_harness
+
+cli = gui_harness.load_isolated("cli")
+density = gui_harness.load_isolated("density")
+wfn_writer = gui_harness.load_isolated("wfn_writer")
+mo_analysis = gui_harness.load_isolated("mo_analysis")
+mo_engine = gui_harness.load_isolated("mo_engine")
+parser_mod = gui_harness.load_isolated("parser")
 
 SAMPLES = os.path.join(os.path.dirname(__file__), "sample_outputs", "basic")
 
@@ -64,14 +70,14 @@ def _eval_wfx_density(wfx_text: str, points: np.ndarray) -> np.ndarray:
 
 def test_orca_open_shell_wfn_and_wfx_roundtrip():
     path = os.path.join(SAMPLES, "o2-opt_orb.out")
-    parser = OrcaParser()
+    parser = parser_mod.OrcaParser()
     with open(path, "r", encoding="utf-8", errors="replace") as fh:
         parser.load_from_memory(fh.read())
     parser.parse_all()
     data = parser.data
 
     engine = wfn_writer.build_engine_from_shells(
-        data["basis_set_shells"], BasisSetEngine
+        data["basis_set_shells"], mo_engine.BasisSetEngine
     )
     wf = wfn_writer.build_wavefunction_data(
         engine,
@@ -79,7 +85,7 @@ def test_orca_open_shell_wfn_and_wfx_roundtrip():
         data["atoms"],
         data["mo_coeffs"],
         data.get("orbital_energies"),
-        canonical_fn=canonical_mo_coeffs,
+        canonical_fn=mo_analysis.canonical_mo_coeffs,
         title="o2-opt_orb.out",
         total_energy=data.get("scf_energy") or 0.0,
     )
@@ -94,7 +100,9 @@ def test_orca_open_shell_wfn_and_wfx_roundtrip():
     rows, weights = density.occupied_orbitals(
         data["mo_coeffs"], data.get("orbital_energies"), spin_density=False
     )
-    matrix = np.column_stack([canonical_mo_coeffs(engine, r) for r in rows])
+    matrix = np.column_stack(
+        [mo_analysis.canonical_mo_coeffs(engine, r) for r in rows]
+    )
     dens_eng = density.DensityEngine(engine, matrix, weights)
 
     rng = np.random.default_rng(42)
@@ -108,21 +116,25 @@ def test_orca_open_shell_wfn_and_wfx_roundtrip():
     assert rel_err < 1e-10
 
 
-def test_orca_cli_wfn_export():
+def test_orca_cli_wfn_export(monkeypatch):
+    pkg = cli.__package__
+    monkeypatch.setitem(sys.modules, f"{pkg}.mo_analysis", mo_analysis)
+    monkeypatch.setitem(sys.modules, f"{pkg}.mo_engine", mo_engine)
+    monkeypatch.setitem(sys.modules, f"{pkg}.wfn_writer", wfn_writer)
     path = os.path.join(SAMPLES, "o2-opt_orb.out")
     with tempfile.TemporaryDirectory() as tmp:
         out_wfx = os.path.join(tmp, "o2.wfx")
         out_wfn = os.path.join(tmp, "o2.wfn")
         assert cli.main(["wfn", path, "-o", out_wfx]) == 0
         assert cli.main(["wfn", path, "-o", out_wfn]) == 0
-        assert "<Keywords>\n GTO\n</Keywords>" in open(out_wfx, encoding="utf-8").read()
-        assert "END DATA" in open(out_wfn, encoding="utf-8").read()
+        with open(out_wfx, encoding="utf-8") as fh:
+            assert "<Keywords>\n GTO\n</Keywords>" in fh.read()
+        with open(out_wfn, encoding="utf-8") as fh:
+            assert "END DATA" in fh.read()
 
 
 def test_wfn_writer_errors():
     with pytest.raises(wfn_writer.WfnExportError):
         wfn_writer.write_wavefunction("out.xyz", {})
     with pytest.raises(wfn_writer.WfnExportError):
-        wfn_writer.build_wavefunction_data(
-            None, [[0, 0, 0]], ["H"], {}, None
-        )
+        wfn_writer.build_wavefunction_data(None, [[0, 0, 0]], ["H"], {}, None)
