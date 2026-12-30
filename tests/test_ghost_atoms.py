@@ -106,6 +106,18 @@ class TestGhostFlags(unittest.TestCase):
         self.assertEqual(data["atom_ghost"], [False] * 5)
 
 
+class TestCubeAtoms(unittest.TestCase):
+    """A cube file has no other mark for an atom without a nucleus than Z = 0."""
+
+    def test_a_ghost_atom_is_no_real_atom_there(self):
+        cube_atoms = gui_harness.load_isolated("mo_analysis").cube_atoms
+        data = _parse()
+        self.assertEqual(cube_atoms(data), ["O", "H", "H", 0, 0])
+        self.assertEqual(data["atoms"], ["O", "H", "H", "H", "H"])
+        del data["atom_ghost"]
+        self.assertEqual(cube_atoms(data), data["atoms"])
+
+
 M = gui_harness.load_isolated("cli")
 
 
