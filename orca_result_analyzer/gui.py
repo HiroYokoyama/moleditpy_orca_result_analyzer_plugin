@@ -36,6 +36,12 @@ from .result_tables import (
     solvation_tabs,
 )
 from .shift_buttons import ShiftButtons
+from .document import (
+    clear_document,
+    confirm_new_document,
+    is_same_file,
+    start_history,
+)
 from .utils import (
     drop_scan_summaries,
     structure_symbols,
@@ -252,6 +258,7 @@ class OrcaResultAnalyzerDialog(QDialog):
         self.mw = parent
         self.parser = parser
         self.file_path = file_path
+        self.opening = False  # while the document is cleared for a file
         self.context = context
 
         self.setWindowTitle(f"ORCA Result Analyzer (v{PLUGIN_VERSION})")
@@ -1010,8 +1017,20 @@ class OrcaResultAnalyzerDialog(QDialog):
 
         self.load_file(path)
 
+    def _clear_document(self):
+        """Empty MoleditPy's document, which closes every analyzer but this one."""
+        self.opening = True
+        try:
+            clear_document(self.mw)
+        finally:
+            self.opening = False
+
     def load_file(self, path):
         """Load a file and update UI"""
+        new_document = not is_same_file(path, self.file_path)
+        if new_document and not confirm_new_document(self.mw):
+            return
+
         # Close existing dialogs to prevent confusion
         if not self.close_all_sub_dialogs():
             return
@@ -1096,6 +1115,9 @@ class OrcaResultAnalyzerDialog(QDialog):
                     8000,
                 )
 
+            if new_document:
+                self._clear_document()
+
             self.parser = new_parser
             self.file_path = path
             self._refresh_job_selector()
@@ -1109,6 +1131,8 @@ class OrcaResultAnalyzerDialog(QDialog):
             # Auto-load 3D structure. This is a fresh file load, so frame the
             # molecule once (fit_camera=True); later analysis popups won't refit.
             self.load_structure_3d(fit_camera=True)
+            if new_document:
+                start_history(self.mw)
             self.update_button_states()
 
             notify(self, f"Successfully loaded: {os.path.basename(path)}", 5000)
