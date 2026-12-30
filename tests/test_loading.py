@@ -155,6 +155,13 @@ class TestLoadOrcaParser(_LoadingCase):
         parser = M.load_orca_parser(self._write("a.out", OUT_TEXT), parent=None)
         self.assertEqual(parser.data.get("version"), "5.0.4")
 
+    def test_the_date_of_the_file_that_was_read_is_kept(self):
+        path = self._write("a.out", OUT_TEXT)
+        os.utime(path, (1000.0, 1000.0))
+        parser = M.load_orca_parser(path, parent=None)
+        os.utime(path, (2000.0, 2000.0))
+        self.assertEqual(parser.source_mtimes, {path: 1000.0})
+
     def test_a_progress_dialog_is_shown(self):
         M.load_orca_parser(self._write("a.out", OUT_TEXT), parent=None)
         self.assertEqual(len(FakeProgressDialog.instances), 1)
