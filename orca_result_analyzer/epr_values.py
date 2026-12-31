@@ -55,6 +55,7 @@ def epr_values(data):
         ],
         "nuclei": nuclei,
         "missing": {k: v for k, v in missing.items() if v},
+        "label": "A(iso)",
         "source": f"A(iso) as printed by ORCA ({source.get('method') or 'SCF'}).",
     }
 

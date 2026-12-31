@@ -234,6 +234,7 @@ class TestWindow(unittest.TestCase):
             "reasons": [],
             "g": [("SCF", g)] if with_g else [],
             "missing": missing or {},
+            "label": "A(iso)",
             "source": "A(iso) as printed.",
             "nuclei": [
                 {"index": k, "symbol": sym, "isotope": iso, "spin": spin, "a_mhz": a}

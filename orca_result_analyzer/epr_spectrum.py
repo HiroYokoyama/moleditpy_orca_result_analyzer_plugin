@@ -61,6 +61,7 @@ class EprSpectrumDialog(_CurveDialog):
         self.g_values = values["g"]
         self.missing = values["missing"]
         self.source_text = values["source"]
+        self.coupling_label = values["label"]
         self.nuclei = [
             dict(n, used=n["symbol"] not in sim.MOSTLY_NONMAGNETIC, group=0)
             for n in values["nuclei"]
@@ -462,9 +463,9 @@ class EprSpectrumDialog(_CurveDialog):
         """What is calculated, what was chosen and what is missing, one line each."""
         texts = []
         if self.g_values:
-            texts.append(f"Calculated: A(iso), g(iso) = {self._g:.5f}")
+            texts.append(f"Calculated: {self.coupling_label}, g(iso) = {self._g:.5f}")
         else:
-            texts.append("Calculated: A(iso); g not calculated")
+            texts.append(f"Calculated: {self.coupling_label}; g not calculated")
         chosen = []
         if self._in_field():
             chosen.append(f"microwave frequency {self.spin_frequency.value():g} GHz")
