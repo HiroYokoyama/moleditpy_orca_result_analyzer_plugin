@@ -273,6 +273,7 @@ class _ResultTablesParsingMixin:
         self.data["zero_field_splitting"] = []
         self.data["epr_nuclei"] = []
         self.data["exchange_coupling"] = None
+        self.data["hyperfine_source"] = {}
 
         level = coupling = ""
         for i, line in enumerate(self.lines):
@@ -292,6 +293,7 @@ class _ResultTablesParsingMixin:
                     # follows the QDPT of the same job.
                     if not entry["method"]:
                         entry["method"] = ", ".join(t for t in (level, coupling) if t)
+                    entry["outdated"] = self._structure_follows(i)
                     self.data["g_matrices"].append(entry)
             elif re.match(r"^\s*ZERO-FIELD[- ]SPLITTING\s*$", line):
                 entry = self._read_zfs(i)
@@ -302,8 +304,29 @@ class _ResultTablesParsingMixin:
         starts = self._headings("ELECTRIC AND MAGNETIC HYPERFINE STRUCTURE")
         if starts:
             self.data["epr_nuclei"] = self._read_hyperfine(starts[-1])
+            self.data["hyperfine_source"] = self._hyperfine_source(starts[-1])
         for start in self._headings("BROKEN SYMMETRY MAGNETIC COUPLING ANALYSIS"):
             self._read_exchange_coupling(start)
+
+    def _structure_follows(self, index):
+        """Whether the output prints another structure after line *index*."""
+        return any(
+            line.startswith("CARTESIAN COORDINATES (ANGSTROEM)")
+            for line in self.lines[index:]
+        )
+
+    def _hyperfine_source(self, start):
+        """Density, multiplicity and reference of the hyperfine section at *start*."""
+        source = {"outdated": self._structure_follows(start)}
+        for line in self.lines[start : start + 30]:
+            key, colon, value = line.partition(":")
+            if colon and key.strip() in ("Method", "Multiplicity"):
+                source[key.strip().lower()] = value.strip()
+        for line in reversed(self.lines[:start]):
+            if "HFTyp" in line and "...." in line:
+                source["reference"] = line.split("....")[1].strip()
+                break
+        return source
 
     def _read_g_matrix(self, start):
         entry = {
@@ -357,12 +380,19 @@ class _ResultTablesParsingMixin:
                 isotope = re.search(r"(?:Isotope|ISTP)=\s*(\d+)", line)
                 if isotope:
                     nucleus["isotope"] = int(isotope.group(1))
+                spin = re.search(r"\bI=\s*(\d+(?:\.\d+)?)", line)
+                if spin:
+                    nucleus["spin"] = float(spin.group(1))
                 nuclei.append(nucleus)
                 continue
             if "coupling calculation done" in line or "SUGGESTED CITATIONS" in line:
                 break
             if nucleus is None:
                 continue
+            if re.match(r"^\s*HFC:\s*iso\s*=\s*NO\b", line):
+                nucleus["a_iso_off"] = (
+                    True  # A(iso) is printed without its contact term
+                )
             values = _floats(line)
             m = re.match(r"^\s*A\((\w+)\)\s", line)
             if m and len(values) >= 3:
