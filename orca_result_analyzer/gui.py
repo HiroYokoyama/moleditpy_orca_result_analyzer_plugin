@@ -25,6 +25,8 @@ from PySide6.QtCore import QSize, Qt, QObject, QEvent, QTimer, QUrl
 from .conformer_analysis import ConformerDialog
 from .curve_analysis import DosDialog, EsdDialog
 from .density_analysis import DensityDialog
+from .epr_simulation import has_spectrum
+from .epr_spectrum import EprSpectrumDialog
 from .fixed_theme import FixedTheme
 from .loading import load_orca_parser
 from .parser import classify_imaginary, irc_trajectory_steps
@@ -425,6 +427,7 @@ class OrcaResultAnalyzerDialog(QDialog):
             ("Electron Density / ESP", self.show_density),
             ("Density of States", self.show_dos),
             ("EPR / Mössbauer", self.show_epr),
+            ("EPR Spectrum", self.show_epr_spectrum),
             ("Spin-Orbit Coupling / NTO", self.show_soc),
             ("Vibronic Spectrum (ESD)", self.show_esd),
             ("Solvation", self.show_solvation),
@@ -947,6 +950,7 @@ class OrcaResultAnalyzerDialog(QDialog):
             "density_dlg",
             "dos_dlg",
             "epr_dlg",
+            "epr_spectrum_dlg",
             "soc_dlg",
             "esd_dlg",
             "solvation_dlg",
@@ -1913,18 +1917,46 @@ class OrcaResultAnalyzerDialog(QDialog):
         setattr(self, attr, dialog)
         dialog.show()
 
-    def _show_tables(self, attr, title, tabs):
+    def _show_tables(self, attr, title, tabs, action=None):
         """Open *tabs* in a table window, or say that there is no such data."""
         if not tabs:
             QMessageBox.information(self, title, "This output has no such data.")
             return
         self._replace_dialog(
-            attr, ResultTableDialog(self, title, tabs, self.parser.filename)
+            attr, ResultTableDialog(self, title, tabs, self.parser.filename, action)
         )
 
     def show_epr(self):
         """Open the g-matrix, zero-field splitting, hyperfine and Mössbauer tables."""
-        self._show_tables("epr_dlg", "EPR / Mössbauer", epr_tabs(self.parser.data))
+        data = self.parser.data
+        action = ("Show Spectrum...", self.show_epr_spectrum)
+        self._show_tables(
+            "epr_dlg",
+            "EPR / Mössbauer",
+            epr_tabs(data),
+            action if has_spectrum(data) else None,
+        )
+
+    def show_epr_spectrum(self, _checked=False):
+        """Open the isotropic EPR spectrum of the g and hyperfine values."""
+        data = self.parser.data
+        if not has_spectrum(data):
+            QMessageBox.information(
+                self,
+                "EPR Spectrum",
+                "This output has neither a g-matrix nor isotropic hyperfine couplings. "
+                "ORCA calculates them with gtensor and Nuclei in the %eprnmr block.",
+            )
+            return
+        old = getattr(self, "epr_spectrum_dlg", None)
+        if old is not None:  # it saves its settings, which the new one reads
+            try:
+                old.close()
+            except RuntimeError as e:
+                logging.warning("Could not close the EPR spectrum window: %s", e)
+        self._replace_dialog(
+            "epr_spectrum_dlg", EprSpectrumDialog(self, data, self.parser.filename)
+        )
 
     def show_soc(self):
         """Open the spin-orbit matrix elements and natural transition orbitals."""
