@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
+## 6.10.0 — 2027-01-01
 
 ### Added
 
-- **Analysis > EPR Spectrum**, also from the EPR tables: the isotropic (solution) spectrum from the calculated g(iso) and A(iso), as first derivative or absorption against the field in mT or G. The microwave frequency, line width and line shape are set in the window. Nuclei can be left out or averaged; those of elements whose magnetic isotopes are rare, such as 13C and 17O, are left out at first. The window says when g or A is missing and when the state is not S = 1/2.
+- **Analysis > EPR Spectrum**, also from the EPR tables: the lines of the isotropic (solution) spectrum from the calculated g(iso) and A(iso).
+  - The axis is the magnetic field in mT or G at a microwave frequency of your choice, or the offset from the centre in MHz. Without a calculated g-matrix there is only the offset.
+  - **Broadened curve** adds a first derivative or an absorption with a line width and shape of your choice. The picture and the CSV files say what is calculated and what was chosen.
+  - Nuclei can be left out or averaged. Those of elements whose magnetic isotopes are rare, such as 13C and 17O, are left out at first. Nuclei without a calculated coupling are named.
+  - No spectrum is drawn, and the reason is given, for more than one unpaired electron, a zero-field splitting, a broken-symmetry or an ROHF calculation, or couplings of an earlier structure.
 
 ## 6.9.2 — 2026-12-30
 

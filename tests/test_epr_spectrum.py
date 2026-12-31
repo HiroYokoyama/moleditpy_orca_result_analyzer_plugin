@@ -24,15 +24,17 @@ from _parser_loader import load_standalone_parser
 
 W = gui_harness.load_isolated("epr_spectrum")
 S = W.sim
+V = gui_harness.load_isolated("epr_values")
 FOLDER = os.path.join(HERE, "sample_outputs", "result_tables")
 
-METHYL = (2.0026799, [(-65.1825, 0.5), (-65.1834, 0.5), (-65.1834, 0.5)])
+METHYL = (2.0026793, [(-65.1825, 0.5), (-65.1834, 0.5), (-65.1834, 0.5)])
 SEMIQUINONE = (2.0052669, [(a, 0.5) for a in (-6.3986, -6.4116, -6.3986, -6.4116)])
 
 
 def _model(case):
+    """The case on a field axis in mT at 9.5 GHz."""
     g, nuclei = case
-    return S.resonance_field(9.5, g), [(S.coupling_to_mt(a, g), i) for a, i in nuclei]
+    return S.resonance_field(9.5, g), [(a * S.mt_per_mhz(g), i) for a, i in nuclei]
 
 
 def _data(name):
@@ -138,42 +140,80 @@ class TestCurve(unittest.TestCase):
         self.assertLess(len(x), 1_000_000)
 
 
-class TestLimitations(unittest.TestCase):
-    def test_parser_reads_the_nuclear_spin(self):
-        for version in (6, 7):
-            data = _data(f"epr_orca{version}")
-            self.assertEqual([n["spin"] for n in data["epr_nuclei"]], [1.0, 0.5, 0.5])
-            self.assertEqual(S.limitations(data), [])
+class TestNames(unittest.TestCase):
+    def test_ranges_are_shortened(self):
+        atoms = [(0, "O"), (1, "C"), (2, "C"), (3, "C"), (5, "O"), (6, "C"), (7, "C")]
+        self.assertEqual(S.atom_names(atoms), "O (0, 5), C (1-3, 6, 7)")
 
-    def test_a_dipolar_only_coupling_is_not_used(self):
+
+class TestValues(unittest.TestCase):
+    """What is taken from ORCA outputs, and what stops the spectrum."""
+
+    def _text(self, *changes):
         with open(os.path.join(FOLDER, "epr_orca6.out"), encoding="utf-8") as handle:
             text = handle.read()
-        parser = load_standalone_parser("epr_dipolar").OrcaParser()
-        parser.load_from_memory(text.replace("HFC: iso  =YES", "HFC: iso  = NO"), "a")
-        usable, missing = S.hyperfine_nuclei(parser.data)
-        self.assertEqual((usable, len(missing)), ([], 3))
+        for old, new in changes:
+            self.assertIn(old, text)
+            text = text.replace(old, new)
+        parser = load_standalone_parser("epr_changed").OrcaParser()
+        parser.load_from_memory(text, "a.out")
+        return V.epr_values(parser.data)
 
-    def test_missing_values_are_named(self):
-        nucleus = {"atom_idx": 1, "atom_sym": "H", "spin": 0.5, "a": [], "a_iso": 5.0}
-        g = {"method": "SCF", "g_iso": 2.0, "g": []}
-        for data, words in (
-            ({"epr_nuclei": [nucleus], "mult": 2}, "No g-matrix"),
-            ({"g_matrices": [g], "mult": 2}, "No isotropic hyperfine"),
-            ({"g_matrices": [g], "epr_nuclei": [nucleus], "mult": 3}, "is 3, not 2"),
+    def test_values_are_those_printed(self):
+        for version, a_n in ((6, 82.529), (7, 82.529)):
+            with self.subTest(orca=version):
+                values = V.epr_values(_data(f"epr_orca{version}"))
+                self.assertEqual((values["reasons"], values["missing"]), ([], {}))
+                self.assertEqual([n["spin"] for n in values["nuclei"]], [1.0, 0.5, 0.5])
+                self.assertAlmostEqual(values["nuclei"][0]["a_mhz"], a_n, 2)
+                self.assertAlmostEqual(values["g"][0][1], 2.004, 3)
+
+    def test_no_g_is_put_in_place_of_a_missing_one(self):
+        values = self._text(("ELECTRONIC G-MATRIX", "SOMETHING ELSE"))
+        self.assertEqual((values["g"], values["reasons"]), ([], []))
+
+    def test_a_dipolar_only_coupling_is_not_used(self):
+        values = self._text(("HFC: iso  =YES", "HFC: iso  = NO"))
+        self.assertIn("no isotropic hyperfine", values["reasons"][0])
+
+    def test_rohf_and_higher_spin_are_not_drawn(self):
+        for change, word in (
+            ((".... UHF", ".... ROHF"), "ROHF"),
+            (
+                ("Multiplicity       :   2", "Multiplicity       :   3"),
+                "multiplicity 3",
+            ),
         ):
-            with self.subTest(words):
-                self.assertTrue(S.has_spectrum(data))
-                (note,) = S.limitations(data)
-                self.assertIn(words, note)
+            with self.subTest(word):
+                (reason,) = self._text(change)["reasons"]
+                self.assertIn(word, reason)
 
-    def test_a_triplet_with_zero_field_splitting(self):
-        notes = " ".join(S.limitations(_data("zfs_orca7")))
-        self.assertIn("zero-field splitting", notes)
-        self.assertIn("multiplicity is 3", notes)
+    def test_values_of_an_earlier_structure_are_not_drawn(self):
+        end = "ORCA TERMINATED NORMALLY"
+        later = "\nCARTESIAN COORDINATES (ANGSTROEM)\n---\n\n" + end
+        values = self._text((end, later))
+        self.assertIn("earlier structure", values["reasons"][0])
+        self.assertEqual(values["g"], [])
 
-    def test_no_spectrum_from_moessbauer_values_alone(self):
-        self.assertFalse(S.has_spectrum(_data("moss2_orca7")))
-        self.assertFalse(S.has_spectrum({}))
+    def test_uncalculated_and_ecp_nuclei_are_named(self):
+        data = dict(_data("epr_orca6"))
+        data["atoms"] = ["N", "H", "H", "C"]
+        data["nuclear_charges"] = [5.0, 1.0, 1.0, 6.0]
+        values = V.epr_values(data)
+        self.assertEqual([n["symbol"] for n in values["nuclei"]], ["H", "H"])
+        self.assertEqual(list(values["missing"].values()), [[(3, "C")], [(0, "N")]])
+
+    def test_zero_field_splitting_and_broken_symmetry_are_not_drawn(self):
+        data = _data("epr_orca6")
+        for key in ("zero_field_splitting", "exchange_coupling"):
+            with self.subTest(key):
+                self.assertEqual(
+                    len(V.epr_values(dict(data, **{key: [1]}))["reasons"]), 1
+                )
+
+    def test_moessbauer_values_alone_give_no_spectrum(self):
+        for data in (_data("moss2_orca7"), _data("zfs_orca7"), {}):
+            self.assertTrue(V.epr_values(data)["reasons"])
 
 
 class TestWindow(unittest.TestCase):
@@ -185,41 +225,71 @@ class TestWindow(unittest.TestCase):
         W.__file__ = os.path.join(self.tmp, "module.py")
         self.addCleanup(lambda: setattr(W, "__file__", saved))
 
-    def _open(self, case=METHYL, carbon=None):
+    def _open(self, case=METHYL, carbon=None, with_g=True, missing=None):
         g, nuclei = case
-        rows = [("H", 1, i, a) for a, i in nuclei]
+        rows = [("H", "1H", i, a) for a, i in nuclei]
         if carbon is not None:
-            rows.insert(0, ("C", 13, 0.5, carbon))
-        data = {
-            "mult": 2,
-            "g_matrices": [{"method": "SCF", "g": [g] * 3, "g_iso": g}],
-            "epr_nuclei": [
-                {
-                    "atom_idx": k,
-                    "atom_sym": sym,
-                    "isotope": isotope,
-                    "spin": spin,
-                    "a": [a] * 3,
-                    "a_iso": a,
-                }
-                for k, (sym, isotope, spin, a) in enumerate(rows)
+            rows.insert(0, ("C", "13C", 0.5, carbon))
+        values = {
+            "reasons": [],
+            "g": [("SCF", g)] if with_g else [],
+            "missing": missing or {},
+            "source": "A(iso) as printed.",
+            "nuclei": [
+                {"index": k, "symbol": sym, "isotope": iso, "spin": spin, "a_mhz": a}
+                for k, (sym, iso, spin, a) in enumerate(rows)
             ],
         }
-        return W.EprSpectrumDialog(None, data, os.path.join(self.tmp, "job.out"))
+        return W.EprSpectrumDialog(None, values, os.path.join(self.tmp, "job.out"))
+
+    def _export(self, dialog, name):
+        path = os.path.join(self.tmp, "epr.csv")
+        with patch.object(
+            W.QFileDialog, "getSaveFileName", return_value=(path, ""), create=True
+        ):
+            getattr(dialog, name)()
+        with open(path, encoding="utf-8-sig", newline="") as handle:
+            rows = list(csv.reader(handle))
+        notes = [row[0] for row in rows if row[0].startswith("#")]
+        body = rows[len(notes) :]
+        return notes, body[0], np.array(body[1:], dtype=float)
+
+    def test_opens_on_the_calculated_lines_alone(self):
+        dialog = self._open()
+        self.assertFalse(dialog.chk_curve.isChecked())
+        fields, heights = dialog.lines(0.01)
+        np.testing.assert_allclose(heights * 3, [1, 3, 3, 1])
+        self.assertAlmostEqual(fields.mean(), 338.9227, 3)
+
+    def test_without_g_there_is_no_field(self):
+        dialog = self._open(with_g=False)
+        self.assertEqual([u[0] for u in dialog.units], ["MHz"])
+        self.assertIsNone(dialog.spin_frequency)
+        self.assertEqual(dialog.axis_label(), "Offset from the centre (MHz)")
+        lines, _heights = dialog.lines(0.01)
+        np.testing.assert_allclose(lines[[0, -1]], [-97.7747, 97.7747], atol=1e-4)
+        notes = dialog.notes(True)
+        self.assertIn("g not calculated", notes[0])
+        self.assertNotIn("GHz", " ".join(notes))
+        self.assertNotIn("second-order", dialog.lbl_values.text())
 
     def test_rare_isotopes_are_left_out_until_ticked(self):
         dialog = self._open(carbon=81.2111)
         self.assertEqual([n["used"] for n in dialog.nuclei], [False] + [True] * 3)
-        self.assertEqual(len(dialog._spectrum()[3][0]), 4)
+        self.assertEqual(len(dialog.lines(0.01)[0]), 4)
+        self.assertIn("Left out: C (0)", dialog.notes(False))
         with patch.object(dialog, "_selected", return_value=[0]):
             dialog.set_used(True)
-        self.assertEqual(len(dialog._spectrum()[3][0]), 8)
+        self.assertEqual(len(dialog.lines(0.01)[0]), 8)
 
-    def test_averaged_nuclei_share_the_mean_of_the_signed_couplings(self):
+    def test_averaging_is_off_until_asked_for_and_then_named(self):
         dialog = self._open((2.0, [(-10.0, 0.5), (4.0, 0.5), (30.0, 0.5)]))
+        self.assertEqual(W.average_couplings(dialog.nuclei), [-10.0, 4.0, 30.0])
+        self.assertNotIn("Averaged", " ".join(dialog.notes(True)))
         with patch.object(dialog, "_selected", return_value=[0, 1]):
             dialog.average_selected()
             self.assertEqual(W.average_couplings(dialog.nuclei), [-3.0, -3.0, 30.0])
+            self.assertIn("Averaged couplings: H (0, 1)", dialog.notes(False))
             dialog.separate_selected()
         self.assertEqual(W.average_couplings(dialog.nuclei), [-10.0, 4.0, 30.0])
 
@@ -231,15 +301,19 @@ class TestWindow(unittest.TestCase):
         message.assert_called_once()
         self.assertEqual({n["group"] for n in dialog.nuclei}, {0})
 
-    def test_gauss_shows_the_same_spectrum(self):
+    def test_every_axis_shows_the_same_curve(self):
         dialog = self._open()
-        _h, (x_mt, y_mt) = dialog.curves()
-        dialog.on_unit(1)
-        headers, (x_g, y_g) = dialog.curves()
-        self.assertEqual(headers[0], "Magnetic field (G)")
-        self.assertAlmostEqual(dialog.spin_width.value(), 0.5)
-        np.testing.assert_allclose(x_g, 10 * x_mt)
-        np.testing.assert_allclose(y_g, y_mt, atol=1e-9)
+        dialog.chk_curve.setChecked(True)
+        dialog.redraw()
+        _h, (mt, y_mt) = dialog.curves()
+        for index, scale in ((1, 10.0), (2, 1 / S.mt_per_mhz(METHYL[0]))):
+            dialog.combo_unit.setCurrentIndex(index)
+            dialog.on_unit(index)
+            _h, (x, y) = dialog.curves()
+            shift = 338.9227 * scale if index == 2 else 0.0
+            np.testing.assert_allclose(
+                np.interp(mt * scale - shift, x, y)[50:-50], y_mt[50:-50], atol=0.02
+            )
 
     def test_own_range_is_kept(self):
         dialog = self._open()
@@ -251,26 +325,30 @@ class TestWindow(unittest.TestCase):
         self.assertAlmostEqual(x[0], 337.0, 2)
         self.assertAlmostEqual(x[-1], 339.0, 2)
 
-    def test_csv_holds_the_curve(self):
-        dialog = self._open()
-        path = os.path.join(self.tmp, "epr.csv")
-        namespace = type(dialog).save_csv.__globals__
-        with patch.object(
-            namespace["QFileDialog"],
-            "getSaveFileName",
-            return_value=(path, ""),
-            create=True,
-        ):
-            dialog.save_csv()
-        with open(path, encoding="utf-8-sig", newline="") as handle:
-            rows = list(csv.reader(handle))
-        self.assertEqual(
-            rows[0], ["Magnetic field (mT)", "First derivative (arb. units)"]
-        )
-        values = np.array(rows[1:], dtype=float)
+    def test_exported_lines_hold_calculated_values(self):
+        missing = {"No calculated coupling, no splitting drawn": [(4, "O")]}
+        dialog = self._open(missing=missing)
+        notes, headers, values = self._export(dialog, "save_lines")
+        self.assertEqual(headers, ["Magnetic field (mT)", "Relative intensity"])
+        text = "\n".join(notes)
+        self.assertIn("Chosen, not calculated: microwave frequency 9.5 GHz", text)
+        self.assertIn("O (4)", text)
+        self.assertNotIn("Lorentzian", text)
+        self.assertAlmostEqual(values[0, 0], 335.4345, 3)
+        self.assertAlmostEqual(values[:, 1].max(), 1.0)
+
+    def test_exported_curve_names_what_was_chosen(self):
+        notes, headers, values = self._export(self._open(), "save_csv")
+        self.assertEqual(headers[1], "First derivative (arb. units)")
+        self.assertIn("Lorentzian lines, ΔBpp = 0.05 mT", "\n".join(notes))
         self.assertAlmostEqual(np.abs(values[:, 1]).max(), 1.0)
-        # The strongest pair of lines starts at the second one.
         self.assertAlmostEqual(values[np.argmax(values[:, 1]), 0], 337.735, 2)
+
+    def test_picture_carries_the_notes(self):
+        dialog = self._open()
+        title = dialog.canvas.axes.get_title(loc="left")
+        self.assertIn("Calculated: A(iso), g(iso) = 2.00268", title)
+        self.assertIn("not calculated: microwave frequency", title)
 
     def test_settings_survive_but_not_the_range(self):
         dialog = self._open()
@@ -280,20 +358,15 @@ class TestWindow(unittest.TestCase):
         dialog.on_unit(1)
         dialog.spin_width.setValue(0.8)
         dialog.save_settings()
+        without_g = self._open(with_g=False)
+        self.assertEqual(without_g.spin_width.value(), 1.4)
+        without_g.save_settings()
         other = self._open(SEMIQUINONE)
         self.assertEqual(other.spin_frequency.value(), 34.0)
         self.assertEqual(other.combo_mode.currentText(), "Absorption")
         self.assertEqual(other.combo_unit.currentText(), "G")
         self.assertAlmostEqual(other.spin_width.value(), 0.8)
         self.assertTrue(other.chk_auto.isChecked())
-
-    def test_texts_name_what_is_not_calculated(self):
-        dialog = self._open()
-        self.assertIn("not results of the calculation", dialog.lbl_values.text())
-        self.assertFalse(dialog.lbl_limits.isVisible())
-        dialog.spin_width.setValue(0.01)
-        dialog.redraw()
-        self.assertIn("second-order", dialog.lbl_limits.text())
 
 
 if __name__ == "__main__":

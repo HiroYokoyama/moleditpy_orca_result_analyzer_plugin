@@ -1,9 +1,11 @@
-"""Isotropic (solution) EPR spectrum from g(iso) and A(iso), without Qt.
+"""Lines and curve of an isotropic (solution) EPR spectrum of S = 1/2, without Qt.
 
-Field-swept at a fixed microwave frequency, with first-order hyperfine splitting:
-B = h nu / (g mu_B) - sum(a_i m_i). The spectrum is built in Fourier space, where
-each nucleus is one factor, so its cost grows with the number of nuclei and not
-with the number of lines.
+First-order hyperfine splitting: the lines lie at sum(a_i m_i) from the centre. The
+curve is built in Fourier space, where each nucleus is one factor, so its cost grows
+with the number of nuclei and not with the number of lines.
+
+This file and epr_spectrum.py are the same in the ORCA, Gaussian and GAMESS result
+analyzers; epr_values.py holds what differs between the programs.
 """
 
 import math
@@ -12,7 +14,6 @@ import numpy as np
 
 #: h / mu_B in mT per GHz (CODATA 2022).
 MT_PER_GHZ = 6.62607015e-34 / 9.2740100657e-24 * 1e12
-FREE_ELECTRON_G = 2.00231930436
 
 #: Elements whose magnetic isotopes together make up less than half of the atoms in
 #: nature: most molecules have none, so the main spectrum has no splitting from them.
@@ -35,9 +36,30 @@ def resonance_field(frequency_ghz, g):
     return MT_PER_GHZ * frequency_ghz / g
 
 
-def coupling_to_mt(a_mhz, g):
-    """Hyperfine coupling in MHz as a field splitting in mT."""
-    return MT_PER_GHZ * a_mhz * 1e-3 / g
+def mt_per_mhz(g):
+    """Field in mT that shifts the resonance by 1 MHz."""
+    return MT_PER_GHZ * 1e-3 / g
+
+
+def atom_names(atoms):
+    """'C (0-5), O (6, 7)' for (index, symbol) pairs."""
+    found = {}
+    for index, symbol in sorted(atoms):
+        runs = found.setdefault(symbol, [])
+        if runs and runs[-1][1] == index - 1:
+            runs[-1][1] = index
+        else:
+            runs.append([index, index])
+    parts = []
+    for symbol, runs in found.items():
+        texts = []
+        for first, last in runs:
+            if last - first > 1:
+                texts.append(f"{first}-{last}")
+            else:
+                texts += [str(k) for k in range(first, last + 1)]
+        parts.append(f"{symbol} ({', '.join(texts)})")
+    return ", ".join(parts)
 
 
 def _projections(spin):
@@ -50,7 +72,7 @@ def half_extent(nuclei):
 
 
 def second_order_shift(center, nuclei):
-    """Largest shift in mT that the first-order splitting leaves out."""
+    """Largest shift in mT that the first-order splitting leaves out; a in mT."""
     return sum(
         a * a * (spin * (spin + 1) - (2 * spin % 2) / 4) / (2 * center)
         for a, spin in nuclei
@@ -90,7 +112,7 @@ def hyperfine_lines(center, nuclei, tolerance):
 
 
 def simulate(center, nuclei, width, low, high, gaussian=False, derivative=True):
-    """(field, intensity, drawn width) between *low* and *high*, all in mT.
+    """(position, intensity, drawn width) between *low* and *high*, all in one unit.
 
     *nuclei* are (splitting, spin) pairs and *width* is the peak-to-peak width of the
     first derivative. The absorption has unit area. The drawn width is larger than
@@ -118,55 +140,3 @@ def simulate(center, nuclei, width, low, high, gaussian=False, derivative=True):
     field = start + step * np.arange(count)
     shown = (field >= low) & (field <= high)
     return field[shown], intensity[shown], width
-
-
-def hyperfine_nuclei(data):
-    """(nuclei that can split the lines, labels of those that lack a value)."""
-    usable, missing = [], []
-    for n in data.get("epr_nuclei") or []:
-        if "a" not in n:  # only an electric field gradient was asked for
-            continue
-        if n.get("a_iso") is None or not n.get("spin") or n.get("a_iso_off"):
-            missing.append(f"{n['atom_idx']} {n['atom_sym']}")
-        else:
-            usable.append(n)
-    return usable, missing
-
-
-def has_spectrum(data):
-    """Whether the output has a g-matrix or an isotropic hyperfine coupling."""
-    return bool(data.get("g_matrices") or hyperfine_nuclei(data)[0])
-
-
-def limitations(data):
-    """What the output lacks, or why an isotropic S = 1/2 spectrum does not apply."""
-    notes = []
-    usable, missing = hyperfine_nuclei(data)
-    if not data.get("g_matrices"):
-        notes.append(
-            "No g-matrix in this output: the spectrum is centred at the free-electron "
-            f"g = {FREE_ELECTRON_G:.4f}, not at a calculated value."
-        )
-    if not usable:
-        notes.append(
-            "No isotropic hyperfine coupling in this output: a single line without "
-            "splitting is drawn."
-        )
-    if missing:
-        notes.append(f"No isotropic coupling was calculated for {', '.join(missing)}.")
-    mult = data.get("mult")
-    if mult and mult != 2:
-        notes.append(
-            f"The spin multiplicity is {mult}, not 2: the spectrum is drawn for one "
-            "unpaired electron (S = 1/2) and does not describe this state."
-        )
-    if data.get("zero_field_splitting"):
-        notes.append(
-            "This output has a zero-field splitting, which the spectrum leaves out."
-        )
-    if data.get("exchange_coupling"):
-        notes.append(
-            "Broken-symmetry calculation: g and A are those of the single determinant, "
-            "not of a spin state of the coupled system."
-        )
-    return notes

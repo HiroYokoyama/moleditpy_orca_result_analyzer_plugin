@@ -25,8 +25,8 @@ from PySide6.QtCore import QSize, Qt, QObject, QEvent, QTimer, QUrl
 from .conformer_analysis import ConformerDialog
 from .curve_analysis import DosDialog, EsdDialog
 from .density_analysis import DensityDialog
-from .epr_simulation import has_spectrum
 from .epr_spectrum import EprSpectrumDialog
+from .epr_values import epr_values
 from .fixed_theme import FixedTheme
 from .loading import load_orca_parser
 from .parser import classify_imaginary, irc_trajectory_steps
@@ -1928,24 +1928,21 @@ class OrcaResultAnalyzerDialog(QDialog):
 
     def show_epr(self):
         """Open the g-matrix, zero-field splitting, hyperfine and Mössbauer tables."""
-        data = self.parser.data
-        action = ("Show Spectrum...", self.show_epr_spectrum)
         self._show_tables(
             "epr_dlg",
             "EPR / Mössbauer",
-            epr_tabs(data),
-            action if has_spectrum(data) else None,
+            epr_tabs(self.parser.data),
+            ("Show Spectrum...", self.show_epr_spectrum),
         )
 
     def show_epr_spectrum(self, _checked=False):
-        """Open the isotropic EPR spectrum of the g and hyperfine values."""
-        data = self.parser.data
-        if not has_spectrum(data):
+        """Open the isotropic EPR spectrum, or say why the output does not give one."""
+        values = epr_values(self.parser.data)
+        if values["reasons"]:
             QMessageBox.information(
                 self,
                 "EPR Spectrum",
-                "This output has neither a g-matrix nor isotropic hyperfine couplings. "
-                "ORCA calculates them with gtensor and Nuclei in the %eprnmr block.",
+                "No spectrum is drawn.\n\n" + "\n".join(values["reasons"]),
             )
             return
         old = getattr(self, "epr_spectrum_dlg", None)
@@ -1955,7 +1952,7 @@ class OrcaResultAnalyzerDialog(QDialog):
             except RuntimeError as e:
                 logging.warning("Could not close the EPR spectrum window: %s", e)
         self._replace_dialog(
-            "epr_spectrum_dlg", EprSpectrumDialog(self, data, self.parser.filename)
+            "epr_spectrum_dlg", EprSpectrumDialog(self, values, self.parser.filename)
         )
 
     def show_soc(self):
