@@ -149,6 +149,37 @@ class TestLaunchers(_LauncherCase):
             self.dlg.show_dos()
         self.assertIs(sub.call_args.args[3], True)
 
+    def test_epr_spectrum_needs_g_or_hyperfine_values(self):
+        for data, opened in (
+            ({}, 0),
+            ({"epr_nuclei": [{"atom_idx": 0, "atom_sym": "Fe", "rho0": 1.0}]}, 0),
+            ({"g_matrices": [{"method": "SCF", "g_iso": 2.0}]}, 1),
+        ):
+            with self.subTest(data=data):
+                self.parser.data = data
+                self.dlg.epr_spectrum_dlg = None
+                with patch.object(G, "EprSpectrumDialog") as sub:
+                    with patch.object(G.QMessageBox, "information") as info:
+                        self.dlg.show_epr_spectrum()
+                self.assertEqual(
+                    (sub.call_count, info.call_count), (opened, 1 - opened)
+                )
+
+    def test_epr_tables_offer_the_spectrum(self):
+        g = {"method": "SCF", "g": [2.0] * 3, "g_iso": 2.0, "contributions": []}
+        iron = {"atom_idx": 0, "atom_sym": "Fe", "rho0": 1.0}
+        for data, offered in (
+            ({"g_matrices": [g]}, True),
+            ({"epr_nuclei": [iron]}, False),
+        ):
+            with self.subTest(offered=offered):
+                self.parser.data = data
+                self.dlg.epr_dlg = None
+                with patch.object(G, "ResultTableDialog") as sub:
+                    self.dlg.show_epr()
+                action = sub.call_args.args[4]
+                self.assertIs(action is not None, offered)
+
     def test_opening_a_window_redraws_the_structure(self):
         self.parser.data = {"thermal": {"gibbs": -76.4}}
         self.dlg.thermal_dlg = None
@@ -173,6 +204,7 @@ class TestTeardown(_LauncherCase):
         "props_dlg",
         "bond_dlg",
         "energy_dlg",
+        "epr_spectrum_dlg",
     ]
 
     def test_every_tracked_window_is_closed(self):

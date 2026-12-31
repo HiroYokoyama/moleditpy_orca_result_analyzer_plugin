@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Analysis > EPR Spectrum**, also from the EPR tables: the isotropic (solution) spectrum from the calculated g(iso) and A(iso), as first derivative or absorption against the field in mT or G. The microwave frequency, line width and line shape are set in the window. Nuclei can be left out or averaged; those of elements whose magnetic isotopes are rare, such as 13C and 17O, are left out at first. The window says when g or A is missing and when the state is not S = 1/2.
+
 ## 6.9.2 — 2026-12-30
 
 ### Fixed
