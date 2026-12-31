@@ -149,7 +149,10 @@ class EprSpectrumDialog(_CurveDialog):
             for n in self.nuclei
         ]
         self.table = _make_table(headers, rows)
-        self.table.setStyleSheet("")  # its item rules hide the ticks on Windows 11
+        # Rules for items would hide the ticks in the Windows 11 style.
+        self.table.setStyleSheet(
+            "QTableWidget { selection-background-color: #cfe5ff; selection-color: #000; }"
+        )
         self.table.verticalHeader().setDefaultSectionSize(24)
         for r, n in enumerate(self.nuclei):
             item = self.table.item(r, 0)
