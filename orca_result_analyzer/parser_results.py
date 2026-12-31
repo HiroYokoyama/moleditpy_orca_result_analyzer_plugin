@@ -357,12 +357,17 @@ class _ResultTablesParsingMixin:
                 isotope = re.search(r"(?:Isotope|ISTP)=\s*(\d+)", line)
                 if isotope:
                     nucleus["isotope"] = int(isotope.group(1))
+                spin = re.search(r"\bI=\s*(\d+(?:\.\d+)?)", line)
+                if spin:
+                    nucleus["spin"] = float(spin.group(1))
                 nuclei.append(nucleus)
                 continue
             if "coupling calculation done" in line or "SUGGESTED CITATIONS" in line:
                 break
             if nucleus is None:
                 continue
+            if re.match(r"^\s*HFC:\s*iso\s*=\s*NO\b", line):
+                nucleus["a_iso_off"] = True  # A(iso) is printed without its contact term
             values = _floats(line)
             m = re.match(r"^\s*A\((\w+)\)\s", line)
             if m and len(values) >= 3:
